@@ -5,6 +5,7 @@
 #+vet unused shadowing style explicit-allocators
 package ravn_bvh
 
+import "core:log"
 import "base:runtime"
 
 MAX_BINS :: 32
@@ -41,7 +42,7 @@ Node_SIMD4 :: struct #align(32) {
 #assert(size_of(Node_SIMD4) == 32)
 
 
-init :: proc(bvh: ^BVH, #any_int max_prims: int, #any_int max_leaf_prims := 3, allocator := context.allocator) {
+init :: proc(bvh: ^BVH, #any_int max_prims: int, #any_int max_leaf_prims := 3, allocator := context.allocator) -> bool {
     assert(max_leaf_prims > 0)
     assert(bvh.allocator == {}, "Already initialized")
 
@@ -54,6 +55,13 @@ init :: proc(bvh: ^BVH, #any_int max_prims: int, #any_int max_leaf_prims := 3, a
         max_leaf_prims = i32(max_leaf_prims),
         allocator = allocator,
     }
+
+    if bvh.nodes == nil || bvh.indices == nil {
+        log.error("Failed to allocate BVH buffers")
+        return false
+    }
+
+    return true
 }
 
 destroy :: proc(bvh: ^BVH) {
@@ -116,7 +124,7 @@ _build_init :: proc(bvh: ^BVH, prims: []Primitive) {
     assert(bvh.allocator != {}, "Not initialized")
     assert(len(prims) > 0)
     assert(len(bvh.indices) >= len(prims))
-    assert(len(bvh.nodes) >= max_nodes_for_prims(len(prims)))
+    assert(max_nodes_for_prims(len(prims)) <= len(bvh.nodes))
 
     for &index, i in bvh.indices[:len(prims)] {
         index = u32(i)
