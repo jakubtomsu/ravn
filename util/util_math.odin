@@ -48,6 +48,9 @@ move_towards :: proc {
 
 @(require_results)
 move_towards_scalar :: proc "contextless" (x, target: f32, rate: f32) -> f32 {
+    if rate <= 0.00001 {
+        return x
+    }
     if abs(x - target) < rate {
         return target
     } else {
@@ -61,7 +64,7 @@ move_towards_vec :: proc "contextless" (x, target: [$N]$E, rate: f32) -> [N]E {
         return x
     }
     rel := x - target
-    len_rel := linalg.length(x - target)
+    len_rel := linalg.length(target - x)
     if len_rel < rate {
         return target
     } else {
@@ -74,13 +77,15 @@ move_towards_quat :: proc "contextless" (x, target: $Q, rate: f32) -> Q where in
     if rate <= 0.00001 {
         return x
     }
-    rel := x - target
-    len_rel := linalg.length(x - target)
-    if len_rel < rate {
-        return target
-    } else {
-        return linalg.quaternion_slerp(x, x + target, rate / len_rel)
+    t := target
+    if linalg.dot(x, t) < 0 {
+        t = -t
     }
+    angle := 2.0 * math.acos(clamp(linalg.dot(x, t), -1.0, 1.0))
+    if angle <= rate {
+        return t
+    }
+    return linalg.normalize(linalg.quaternion_slerp(x, t, rate / angle))
 }
 
 
@@ -116,7 +121,8 @@ vcast :: proc "contextless" ($T: typeid, v: [$N]$E) -> (result: [N]T)
 
 @(require_results)
 int_cast :: proc($Dst: typeid, v: $Src) -> Dst where intrinsics.type_is_integer(Dst), intrinsics.type_is_integer(Src) {
-    assert(v == Src(Dst(v)), "Safe integer cast failed")
+    res := cast(Dst)v
+    assert(Src(res) == v && (v < 0) == (res < 0), "Safe integer cast failed")
     return cast(Dst)v
 }
 
@@ -464,7 +470,7 @@ transform_make_angle_axis :: proc "contextless" (
 ) -> Transform {
     return {
         pos = pos,
-        mat = linalg.matrix3_rotate_f32(angle, axis),
+        mat = linalg.matrix3_rotate_f32(angle, axis) * linalg.matrix3_scale_f32(scale),
     }
 }
 
@@ -483,20 +489,14 @@ transform_mul :: proc "contextless" (parent, child: Transform) -> Transform {
 
 @(require_results)
 transform_inv :: proc "contextless" (tran: Transform) -> Transform {
-    // M = R * S
-    // inv(M) = inv(R * S) = inv(S) * inv(R) = R^T / S
-    inv_scale := [3]f32{
-        1.0 / max(1e-9, linalg.length2(tran.mat[0])),
-        1.0 / max(1e-9, linalg.length2(tran.mat[1])),
-        1.0 / max(1e-9, linalg.length2(tran.mat[2])),
-    }
-    inv_rot := intrinsics.transpose(tran.mat)
-    inv_rot[0] *= inv_scale[0]
-    inv_rot[1] *= inv_scale[1]
-    inv_rot[2] *= inv_scale[2]
+    m := tran.mat
+    m[0] /= max(1e-9, linalg.length2(m[0]))
+    m[1] /= max(1e-9, linalg.length2(m[1]))
+    m[2] /= max(1e-9, linalg.length2(m[2]))
+    inv_mat := intrinsics.transpose(m)
     return {
-        pos = inv_rot * -tran.pos,
-        mat = inv_rot,
+        pos = inv_mat * -tran.pos,
+        mat = inv_mat,
     }
 }
 
