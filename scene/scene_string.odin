@@ -30,7 +30,7 @@ to_string :: proc(scn: Scene, include_data := false, allocator := context.alloca
         for it, i in scn.node_data {
             target_name := "<NONE>"
             switch it.kind {
-            case .None:
+            case .Empty:
             case .Mesh:   target_name = get_string(scn, scn.mesh_data[it.data_index].name_range)
             case .Skin:   target_name = get_string(scn, scn.skin_data[it.data_index].name_range)
             case .Spline: target_name = get_string(scn, scn.spline_data[it.data_index].name_range)

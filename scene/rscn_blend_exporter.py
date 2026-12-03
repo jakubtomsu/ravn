@@ -47,7 +47,7 @@ image_dtype = np.dtype([
     ('mat_name_range', np.uint32, 2),
 ])
 
-NODE_KIND_NONE = 0
+NODE_KIND_EMPTY = 0
 NODE_KIND_MESH = 1
 NODE_KIND_SKIN = 2
 NODE_KIND_SPLINE = 3
@@ -608,7 +608,7 @@ def export_rscn(context, out_name):
 
     prof("Meshes")
 
-    
+
     # MARK: Skins
     for obj in bpy.data.objects:
         if obj.type != 'MESH':
@@ -675,7 +675,7 @@ def export_rscn(context, out_name):
         if dedup_key in spline_map:
             node_targets[obj.name] = (NODE_KIND_SPLINE, spline_map[dedup_key])
             continue
-        
+
         curve = obj.to_curve(depsgraph, apply_modifiers=True)
         name_range = get_interned_str(str_map, str_buf, norm_name(obj.name))
 
@@ -719,7 +719,7 @@ def export_rscn(context, out_name):
         if obj.type not in {'EMPTY', 'MESH', 'CURVE'}:
             continue
 
-        kind, data_index = node_targets.get(obj.name, (NODE_KIND_NONE, 0xffffffff))
+        kind, data_index = node_targets.get(obj.name, (NODE_KIND_EMPTY, 0xffffffff))
 
         name_range = get_interned_str(str_map, str_buf, norm_name(obj.name))
         mat_name = get_interned_str(str_map, str_buf, norm_name(obj.active_material.name) if obj.active_material else None)

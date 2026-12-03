@@ -56,7 +56,7 @@ Load_Error :: enum u32 {
 }
 
 Node_Kind :: enum u8 {
-    None = 0,
+    Empty = 0,
     Mesh = 1,
     Skin = 2,
     Spline = 3,

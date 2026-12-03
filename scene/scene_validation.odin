@@ -12,11 +12,11 @@ validate :: proc(scn: Scene) -> bool {
 	for node, i in scn.node_data {
 		if !range_is_valid(scn.string_data, node.name_range) { log.errorf("Node %d: name_range invalid", i); return false }
 		if !range_is_valid(scn.string_data, node.mat_name_range) { log.errorf("Node %d: mat_name_range invalid", i); return false }
-		
+
 		switch node.kind {
-		case .None:
+		case .Empty:
 			if node.data_index != INVALID_INDEX {
-				log.errorf("Node %d: None node must have INVALID_INDEX data_index, got %d", i, node.data_index)
+				log.errorf("Node %d: Empty node must have INVALID_INDEX data_index, got %d", i, node.data_index)
 				return false
 			}
 		case .Mesh:
