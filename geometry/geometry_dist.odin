@@ -8,6 +8,11 @@ import "core:math/linalg"
 // https://iquilezles.org/articles/triangledistance/
 
 @(require_results)
+get_plane_dist :: proc "contextless" (pos: [3]f32, normal: [3]f32, offset: f32) -> f32 {
+  return linalg.dot(pos, normal) + offset
+}
+
+@(require_results)
 get_sphere_dist_sq :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> f32 {
     return linalg.length2(pos - center) - rad * rad
 }
