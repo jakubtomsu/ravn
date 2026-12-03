@@ -1527,7 +1527,11 @@ update_buffer :: proc(handle: Resource_Handle, offset := 0, buffers: ..[]byte, l
     return true
 }
 
-update_texture_2d :: proc(handle: Resource_Handle, data: []byte, #any_int slice: i32 = 0) -> bool {
+// Writes new contents into 2D textures, 2D texture arrays or 3D textures.
+// size==0 means the entire texture.
+update_texture :: proc(handle: Resource_Handle, data: []byte, size: [3]i32 = 0, offset: [3]i32 = 0) -> bool {
+    size := size
+
     assert(_state != nil)
     assert(_state.encoder.mode == .None, "You must do all texture updates before rendering")
 
@@ -1537,9 +1541,22 @@ update_texture_2d :: proc(handle: Resource_Handle, data: []byte, #any_int slice:
         return false
     }
 
-    base.assert_id(res.id, res.kind == .Texture2D)
-    base.assert_id(res.id, slice < res.tex_desc.size.z)
-    _update_texture_2d(res, data = data, slice = slice)
+    base.assert_id(res.id, res.kind == .Texture2D || res.kind == .Texture3D)
+    if size == 0 {
+        base.assert_id(res.id, offset == 0)
+        size = res.tex_desc.size
+    }
+
+    pixel_bytes := get_texture_format_pixel_size(res.tex_desc.format)
+
+    base.assert_id(res.id, offset.x >= 0 && offset.y >= 0 && offset.z >= 0)
+    base.assert_id(res.id, size.x > 0 && size.y > 0 && size.z > 0)
+    base.assert_id(res.id, offset.x + size.x <= res.tex_desc.size.x)
+    base.assert_id(res.id, offset.y + size.y <= res.tex_desc.size.y)
+    base.assert_id(res.id, offset.z + size.z <= res.tex_desc.size.z)
+    base.assert_id(res.id, len(data) == int(size.x * size.y * size.z) * pixel_bytes)
+
+    _update_texture(res, data = data, size = size, offset = offset)
     return true
 }
 

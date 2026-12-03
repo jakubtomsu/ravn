@@ -1396,16 +1396,47 @@ when BACKEND == BACKEND_D3D11 {
         _state.device_context->Unmap(res.buf, 0)
     }
 
-    _update_texture_2d :: proc(res: ^Resource_State, data: []byte, slice: i32) {
-        sub := _d3d11_calc_subresource(0, slice, 1)
-        _state.device_context->UpdateSubresource(
-            pDstResource = res.tex2d,
-            DstSubresource = sub,
-            pDstBox = nil,
-            pSrcData = raw_data(data),
-            SrcRowPitch = u32(int(res.tex_desc.size.x) * get_texture_format_pixel_size(res.tex_desc.format)),
-            SrcDepthPitch = 0,
-        )
+    _update_texture :: proc(res: ^Resource_State, data: []byte, size, offset: [3]i32) {
+        pixel_bytes := get_texture_format_pixel_size(res.tex_desc.format)
+        row_pitch := u32(int(size.x) * pixel_bytes)
+        slice_bytes := int(size.x * size.y) * pixel_bytes
+        if res.kind == .Texture2D {
+            for layer in 0..<size.z {
+                box := d3d11.BOX{
+                    left    = u32(offset.x),
+                    top     = u32(offset.y),
+                    front   = 0,
+                    right   = u32(offset.x + size.x),
+                    bottom  = u32(offset.y + size.y),
+                    back    = 1,
+                }
+                _state.device_context->UpdateSubresource(
+                    pDstResource = res.res,
+                    DstSubresource = _d3d11_calc_subresource(0, offset.z + layer, 1),
+                    pDstBox = &box,
+                    pSrcData = raw_data(data[int(layer) * slice_bytes:]),
+                    SrcRowPitch = row_pitch,
+                    SrcDepthPitch = 0,
+                )
+            }
+        } else {
+            box := d3d11.BOX{
+                left    = u32(offset.x),
+                top     = u32(offset.y),
+                front   = u32(offset.z),
+                right   = u32(offset.x + size.x),
+                bottom  = u32(offset.y + size.y),
+                back    = u32(offset.z + size.z),
+            }
+            _state.device_context->UpdateSubresource(
+                pDstResource = res.res,
+                DstSubresource = 0,
+                pDstBox = &box,
+                pSrcData = raw_data(data),
+                SrcRowPitch = row_pitch,
+                SrcDepthPitch = u32(slice_bytes),
+            )
+        }
         _d3d11_messages()
     }
 

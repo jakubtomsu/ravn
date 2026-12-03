@@ -1173,28 +1173,28 @@ when BACKEND == BACKEND_WGPU {
         )
     }
 
-    _update_texture_2d :: proc(res: ^Resource_State, data: []byte, slice: i32) {
+    _update_texture :: proc(res: ^Resource_State, data: []byte, size, offset: [3]i32) {
         base.assert_id(res.id, res.tex_desc.format != .Invalid)
 
-        row_bytes := u32(get_texture_format_pixel_size(res.tex_desc.format) * int(res.tex_desc.size.x))
+        row_bytes := u32(get_texture_format_pixel_size(res.tex_desc.format) * int(size.x))
         wgpu.QueueWriteTexture(_state.queue,
             data = raw_data(data),
             dataSize = len(data),
             destination = &wgpu.TexelCopyTextureInfo{
                 texture = res.tex,
                 mipLevel = 0,
-                origin = {0, 0, u32(slice)},
+                origin = {u32(offset.x), u32(offset.y), u32(offset.z)},
                 aspect = .All,
             },
             dataLayout = &wgpu.TexelCopyBufferLayout{
                 offset = 0,
 	            bytesPerRow = row_bytes,
-	            rowsPerImage = u32(res.tex_desc.size.y),
+                rowsPerImage = u32(size.y),
             },
             writeSize = &wgpu.Extent3D{
-                width = u32(res.tex_desc.size.x),
-                height = u32(res.tex_desc.size.y),
-                depthOrArrayLayers = 1,
+                width = u32(size.x),
+                height = u32(size.y),
+                depthOrArrayLayers = u32(size.z),
             },
         )
     }

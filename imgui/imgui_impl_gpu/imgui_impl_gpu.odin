@@ -247,8 +247,7 @@ _update_texture :: proc(tex: ^imgui.TextureData) {
 
     case .WantUpdates:
         handle := _rawptr_as_handle(gpu.Resource_Handle, tex.BackendUserData)
-        // TODO, Inefficient
-        gpu.update_texture_2d(handle, tex.Pixels[:tex.Width*tex.Height*4])
+        gpu.update_texture(handle, tex.Pixels[:tex.Width*tex.Height*4])
         imgui.TextureData_SetStatus(tex, .OK)
 
     case .WantDestroy:
