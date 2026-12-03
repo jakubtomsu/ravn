@@ -115,6 +115,7 @@ Sweep :: struct {
     shape:      i32,
     prim:       i32,
     id:         u64,
+    layer:      u8,
 
     end:        [3]f32, // Hit point
     normal:     [3]f32,
@@ -129,6 +130,7 @@ Test :: struct {
     shape:  i32,
     prim:   i32,
     id:     u64,
+    layer:  u8,
 }
 
 // Overlap query result
@@ -160,7 +162,9 @@ init :: proc(state: ^State = nil, allocator := context.allocator) {
     base.pool_clear(&_state.meshes)
 
     for &step in _state.step_data {
-        bvh.init(&step.tlas, max_prims = MAX_SHAPES, max_leaf_prims = 1, allocator = _state.allocator)
+        if !bvh.init(&step.tlas, max_prims = MAX_SHAPES, max_leaf_prims = 1, allocator = _state.allocator) {
+            log.error("Failed to init TLAS BVH")
+        }
     }
 }
 
@@ -205,8 +209,8 @@ begin_step :: proc(delta: f32) {
     _state.step_write = 1 - _state.step_write
     step := &_state.step_data[_state.step_write]
 
-    step.delta = clamp(delta, 0.008, 0.06)
-    step.beta = PENETRATION_SOLVER_CORRECTION_FACTOR / step.delta
+    step.delta = max(0, delta)
+    step.beta = delta < 1e-8 ? 0 : PENETRATION_SOLVER_CORRECTION_FACTOR / step.delta
 
     clear(&step.shapes)
     step.tlas.nodes_used = 0
@@ -394,7 +398,9 @@ create_mesh :: proc(
         triangles = triangles,
     }
 
-    bvh.init(&mesh.blas, max_prims = len(tri_prims), max_leaf_prims = 4, allocator = allocator)
+    if !bvh.init(&mesh.blas, max_prims = len(tri_prims), max_leaf_prims = 4, allocator = allocator) {
+        log.error("Failed to init mesh BLAS BVH")
+    }
     bvh.build_binned(&mesh.blas, tri_prims, num_bins = bvh.MAX_BINS)
 
     for vert in verts {
@@ -610,11 +616,6 @@ collide_sphere_swept :: proc(
     range := linalg.length(vel * step.delta)
 
     for _ in 0..<max_sweeps {
-        // overlap_pos, vel, contacts = collide_sphere(pos, vel, rad, layers, allocator = context.temp_allocator)
-        // if len(contacts) > 0 {
-        //     pos = overlap_pos
-        // }
-
         pos, vel = _solve_sphere_contacts_position_based(pos, vel, rad = rad, layers = layers, allocator = context.temp_allocator)
 
         dir := linalg.normalize0(vel)
@@ -624,7 +625,7 @@ collide_sphere_swept :: proc(
             return pos, vel
         }
 
-        sweep, sweep_hit := sweep_sphere(pos, move = dir, rad = rad, range = range, layers = layers)
+        sweep, sweep_hit := sweep_sphere(pos, move = dir, rad = rad*0.95, range = range, layers = layers)
 
         if !sweep_hit {
             pos += dir * range
@@ -715,7 +716,6 @@ sweep_point :: proc(
             result.t, result.prim = sweep_point_vs_shape(pos, move, shape, result.t) or_continue
             assert(base.is_finite_f32(result.t))
             result.shape = i32(index)
-            result.id = shape.id
             ok = true
         }
     } else {
@@ -730,7 +730,6 @@ sweep_point :: proc(
 
                     result.t, result.prim = sweep_point_vs_shape(pos, move, shape, result.t) or_continue
                     result.shape = i32(index)
-                    result.id = shape.id
                     ok = true
                 }
 
@@ -781,7 +780,6 @@ sweep_sphere :: proc(
             result.t, result.prim = sweep_sphere_vs_shape(pos, move, rad, shape, result.t) or_continue
             assert(base.is_finite_f32(result.t))
             result.shape = i32(index)
-            result.id = shape.id
             ok = true
         }
     } else {
@@ -797,7 +795,6 @@ sweep_sphere :: proc(
                     result.t, result.prim = sweep_sphere_vs_shape(pos, move, rad, shape, result.t) or_continue
                     assert(base.is_finite_f32(result.t))
                     result.shape = i32(index)
-                    result.id = shape.id
                     ok = true
                 }
 
@@ -827,6 +824,9 @@ eval_sweep :: proc(sweep: ^Sweep) {
 
     step := get_step_state()
     shape := &step.shapes[sweep.shape]
+
+    sweep.id = shape.id
+    sweep.layer = shape.layer
 
     sweep.end = sweep.pos + sweep.move * sweep.t
     sweep.normal = get_shape_gradient(shape^, sweep.pos, sweep.end, sweep.prim)
@@ -863,6 +863,7 @@ test_sphere :: proc(
             prim, overlaps := test_sphere_vs_shape(pos, rad, shape)
             if overlaps {
                 result.shape = i32(index)
+                result.layer = shape.layer
                 result.prim = prim
                 result.id = shape.id
                 return result, true
@@ -881,6 +882,7 @@ test_sphere :: proc(
                     prim, overlaps := test_sphere_vs_shape(pos, rad, shape)
                     if overlaps {
                         result.shape = i32(index)
+                        result.layer = shape.layer
                         result.prim = prim
                         result.id = shape.id
                         return result, true
