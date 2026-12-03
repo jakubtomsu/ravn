@@ -88,7 +88,7 @@ cone_line :: proc(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time
     cone((pos0 + pos1) * 0.5, calc_line_mat((pos1 - pos0) * 0.5, rad), col, time, fill)
 }
 
-arrow :: proc(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true) {
+arrow :: proc(pos0: [3]f32, pos1: [3]f32, rad: f32 = 0.1, col: [4]u8 = WHITE, time: f32 = 0, fill := true) {
     dist := linalg.length(pos1 - pos0)
     if dist < 0.0001 {
         return
