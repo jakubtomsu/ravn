@@ -79,9 +79,7 @@ Shape :: struct #all_or_none #align(64) {
     },
     rot:            quaternion128,
 
-    // mass_inv:       f32,
-    // ignored_layers: bit_set[0..<NUM_LAYERS],
-    id:             u64,
+    id:             ID,
     layer:          u8,
     kind:           Shape_Kind,
 }
@@ -378,8 +376,6 @@ destroy_mesh :: proc(handle: Mesh_Handle) -> bool {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // MARK: Collider submission
 //
-// NOTE: ID 0 gets ignored by queries by default. It is recommended to use value of 0 as an invalid sentinel.
-//
 
 to_id :: proc(val: $T) -> (result: u64) where size_of(T) <= size_of(u64) {
     val := val
@@ -397,7 +393,7 @@ add_sphere_shape :: proc(
     pos:            [3]f32,
     rad:            f32,
     #any_int layer: u8 = 0,
-    #any_int id:    u64 = 0,
+    #any_int id:    ID = 0,
     loc             := #caller_location,
 ) {
     _add_shape({
@@ -416,7 +412,7 @@ add_capsule_shape :: proc(
     p0, p1:         [3]f32,
     rad:            f32,
     #any_int layer: u8 = 0,
-    #any_int id:    u64 = 0,
+    #any_int id:    ID = 0,
     loc             := #caller_location,
 ) {
     _add_shape({
@@ -436,7 +432,7 @@ add_box_shape :: proc(
     scale:          [3]f32,
     rad:            f32 = 0.0,
     #any_int layer: u8 = 0,
-    #any_int id:    u64 = 0,
+    #any_int id:    ID = 0,
     loc             := #caller_location,
 ) {
     _add_shape({
@@ -457,7 +453,7 @@ add_oriented_box_shape :: proc(
     rot:            quaternion128,
     rad:            f32 = 0.0,
     #any_int layer: u8 = 0,
-    #any_int id:    u64 = 0,
+    #any_int id:    ID = 0,
     loc             := #caller_location,
 ) {
     _add_shape({
@@ -479,7 +475,7 @@ add_mesh_shape :: proc(
     rot:            quaternion128 = 1,
     rad:            f32 = 0.0,
     #any_int layer: u8 = 0,
-    #any_int id:    u64 = 0,
+    #any_int id:    ID = 0,
     loc             := #caller_location,
 ) {
     _, ok := get_mesh(handle)

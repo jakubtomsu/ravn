@@ -65,7 +65,7 @@ collide_sphere :: proc(
     vel:            [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     max_contacts    := 8,
     max_triangles   := 32,
     allocator       := context.temp_allocator,
@@ -114,7 +114,7 @@ collide_sphere_swept :: proc(
     vel:            [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     max_sweeps      := 4,
 ) -> (new_pos: [3]f32, new_vel: [3]f32) {
     pos := pos
@@ -210,7 +210,7 @@ sweep_point :: proc(
     move:           [3]f32,
     range:          f32 = 1,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     brute_force     := false,
 ) -> (result: Sweep, ok: bool) #no_bounds_check #optional_ok {
     result = make_sweep(pos, move, rad = 0, range = range)
@@ -272,7 +272,7 @@ sweep_sphere :: proc(
     rad:            f32,
     range:          f32 = 1,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     brute_force     := false,
 ) -> (result: Sweep, ok: bool) #optional_ok #no_bounds_check {
     result = make_sweep(pos, move, rad = rad, range = range)
@@ -352,7 +352,7 @@ test_sphere :: proc(
     pos:            [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     brute_force     := false,
 ) -> (result: Test, ok: bool) #no_bounds_check {
     result = {
@@ -375,7 +375,7 @@ test_capsule :: proc(
     p0, p1:         [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     brute_force     := false,
 ) -> (result: Test, ok: bool) #no_bounds_check {
     result = {
@@ -412,7 +412,7 @@ overlap_sphere :: proc(
     rad:            f32,
     max_overlaps    := 16,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
@@ -427,7 +427,7 @@ overlap_capsule :: proc(
     rad:            f32,
     max_overlaps    := 16,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
@@ -606,7 +606,7 @@ find_contacts_sphere :: proc(
     max_contacts    := 8,
     max_triangles   := 32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
-    ignore:         u64 = 0,
+    ignore:         ID = max(ID),
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result_contacts: []Contact) #no_bounds_check {
