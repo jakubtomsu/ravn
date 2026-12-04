@@ -14,7 +14,7 @@ main :: proc() {
 @(require) import "../audio/wav"
 @(require) import "../bvh"
 @(require) import "../collision"
-@(require) import "../geometry"
+@(require) import "../geom"
 @(require) import "../debugdraw"
 @(require) import "../util"
 @(require) import "../input"

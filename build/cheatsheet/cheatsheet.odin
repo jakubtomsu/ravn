@@ -40,7 +40,7 @@ main :: proc() {
             "gpu",
             "platform",
             "input",
-            "geometry",
+            "geom",
             "collision",
             "bvh",
             "entities",

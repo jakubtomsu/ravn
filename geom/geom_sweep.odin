@@ -10,7 +10,7 @@ import "base:intrinsics"
 // The move+range instead of traditional ray dir allows the procs to work both as ray and line intersection.
 
 LANES :: 8
-BRUTE_FORCE :: #config(GEOMETRY_BRUTE_FORCE, false) // For debugging purposes.
+BRUTE_FORCE :: #config(GEOM_BRUTE_FORCE, false) // For debugging purposes.
 
 // MARK: Point
 

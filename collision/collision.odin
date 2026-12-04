@@ -6,7 +6,7 @@ import "base:runtime"
 import "core:math/linalg"
 import "core:log"
 import "../base"
-import "../geometry"
+import "../geom"
 import "../bvh"
 
 MAX_ARENAS :: #config(COLLISIION_MAX_ARENAS, 64)
@@ -739,8 +739,8 @@ sweep_point :: proc(
 
                 child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
                 child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geometry.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child0.min, child0.max, result.t) or_else max(f32)
-                t1 := geometry.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child1.min, child1.max, result.t) or_else max(f32)
+                t0 := geom.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child0.min, child0.max, result.t) or_else max(f32)
+                t1 := geom.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child1.min, child1.max, result.t) or_else max(f32)
 
                 bvh.iter_next(&iter, t0, t1) or_break
             }
@@ -804,8 +804,8 @@ sweep_sphere :: proc(
 
                 child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
                 child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geometry.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child0.min - rad, child0.max + rad, result.t) or_else max(f32)
-                t1 := geometry.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child1.min - rad, child1.max + rad, result.t) or_else max(f32)
+                t0 := geom.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child0.min - rad, child0.max + rad, result.t) or_else max(f32)
+                t1 := geom.sweep_point_vs_aabb_simd_single(pos_simd, inv_move_simd, child1.min - rad, child1.max + rad, result.t) or_else max(f32)
 
                 bvh.iter_next(&iter, t0, t1) or_break
             }
@@ -895,8 +895,8 @@ test_sphere :: proc(
 
                 child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
                 child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geometry.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
-                t1 := geometry.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
+                t0 := geom.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
+                t1 := geom.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
 
                 bvh.iter_unordered_next(&iter, t0, t1) or_break
             }
@@ -983,8 +983,8 @@ overlap_sphere_buf :: proc(
 
                 child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
                 child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geometry.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
-                t1 := geometry.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
+                t0 := geom.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
+                t1 := geom.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
 
                 bvh.iter_unordered_next(&iter, t0, t1) or_break
             }
@@ -1124,8 +1124,8 @@ find_contacts_sphere_buf :: proc(
 
                 child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
                 child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geometry.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
-                t1 := geometry.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
+                t0 := geom.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
+                t1 := geom.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
 
                 bvh.iter_unordered_next(&iter, t0, t1) or_break
             }
@@ -1148,7 +1148,7 @@ generate_filtered_sphere_vs_triangle_contacts :: proc(
 
     Feature :: struct {
         rel:        [3]f32,
-        kind:       geometry.Voronoi_Feature_Kind,
+        kind:       geom.Voronoi_Feature_Kind,
         index:      u8,
     }
 
@@ -1164,7 +1164,7 @@ generate_filtered_sphere_vs_triangle_contacts :: proc(
     rad_sq := rad * rad
 
     for tri, i in triangles {
-        closest, feature_kind, feature_index := geometry.get_triangle_closest_point(pos, tri.verts)
+        closest, feature_kind, feature_index := geom.closest_point_triangle(pos, tri.verts)
         rel := pos - closest
         dist_sq := linalg.length2(rel)
 
