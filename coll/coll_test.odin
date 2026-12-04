@@ -111,8 +111,9 @@ _test_brute_force_parity :: proc(t: ^testing.T) {
 			bvh_ov, bvh_ov_ok := overlap_sphere(pos, rad, MAX_SHAPES, ignore, context.temp_allocator, brute_force = false)
 			brute_ov, brute_ov_ok := overlap_sphere(pos, rad, MAX_SHAPES, ignore, context.temp_allocator, brute_force = true)
 			testing.expectf(t, bvh_ov_ok == brute_ov_ok, "step %d q %d overlap_sphere ok mismatch", step_idx, q_idx)
-			slice.sort(bvh_ov.shapes)
-			slice.sort(brute_ov.shapes)
+			less :: proc(a, b: Overlap_Shape) -> bool { return a.shape < b.shape }
+			slice.sort_by(bvh_ov.shapes, less)
+			slice.sort_by(brute_ov.shapes, less)
 			testing.expectf(t, slice.equal(bvh_ov.shapes, brute_ov.shapes), "step %d q %d overlap_sphere shapes mismatch", step_idx, q_idx)
 
 			// find_contacts_sphere (asserts rad > 1e-6)
