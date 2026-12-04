@@ -419,7 +419,20 @@ sweep_point_vs_capsule :: proc "contextless" (
     return ok ? best_t : range, ok
 }
 
-
+@(require_results)
+sweep_point_vs_obb :: proc "contextless" (
+    pos:    [3]f32,
+    move:   [3]f32,
+    center: [3]f32,
+    extent: [3]f32,
+    rot:    quaternion128,
+    range:  f32 = 1,
+) -> (t: f32, ok: bool) {
+    inv := quat_inv_fast(rot)
+    local_pos := linalg.quaternion128_mul_vector3(inv, pos - center)
+    local_move := linalg.quaternion128_mul_vector3(inv, move)
+    return sweep_point_vs_aabb(local_pos, local_move, -extent, extent, range = range)
+}
 
 // MARK: Sphere
 
@@ -673,52 +686,18 @@ sweep_sphere_vs_triangle :: proc "contextless" (
 }
 
 
-// MARK: Util
-
-USE_FMA :: intrinsics.has_target_feature("fma")
-
 @(require_results)
-dot_simd :: #force_inline proc "contextless" (a, b: [3]#simd[LANES]f32) -> #simd[LANES]f32 {
-    when USE_FMA {
-        return intrinsics.fused_mul_add(
-            a.x, b.x,
-            intrinsics.fused_mul_add(
-                a.y, b.y,
-                a.z * b.z,
-            ),
-        )
-    } else {
-        ab := a * b
-        return ab.x + ab.y + ab.z
-    }
-}
-
-@(require_results)
-cross_simd :: #force_inline proc "contextless" (a, b: [3]#simd[LANES]f32) -> [3]#simd[LANES]f32 {
-    when USE_FMA {
-        sub := -b.yzx*a.zxy
-        return {
-            intrinsics.fused_mul_add(a.y, b.z, sub.x),
-            intrinsics.fused_mul_add(a.z, b.x, sub.y),
-            intrinsics.fused_mul_add(a.x, b.y, sub.z),
-        }
-    } else {
-	    return a.yzx*b.zxy - b.yzx*a.zxy
-    }
-}
-
-@(require_results)
-length2_simd :: #force_inline proc "contextless" (a: [3]#simd[LANES]f32) -> #simd[LANES]f32 {
-    when USE_FMA {
-        return intrinsics.fused_mul_add(
-            a.x, a.x,
-            intrinsics.fused_mul_add(
-                a.y, a.y,
-                a.z * a.z,
-            ),
-        )
-    } else {
-        aa := a * a
-        return aa.x + aa.y + aa.z
-    }
+sweep_sphere_vs_obb :: proc "contextless" (
+    pos:    [3]f32,
+    move:   [3]f32,
+    rad:    f32,
+    center: [3]f32,
+    extent: [3]f32,
+    rot:    quaternion128,
+    range:  f32 = 1,
+) -> (t: f32, ok: bool) {
+    inv := quat_inv_fast(rot)
+    local_pos := linalg.quaternion128_mul_vector3(inv, pos - center)
+    local_move := linalg.quaternion128_mul_vector3(inv, move)
+    return sweep_sphere_vs_aabb(local_pos, local_move, rad, -extent, extent, range = range)
 }

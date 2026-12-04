@@ -166,3 +166,24 @@ sq_dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist
 dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist: f32) {
     return intrinsics.sqrt(sq_dist_between_segments(a0=a0, a1=a1, b0=b0, b1=b1))
 }
+
+// rot must be normalized.
+@(require_results)
+dist_obb :: proc "contextless" (pos: [3]f32, center, extent: [3]f32, rot: quaternion128) -> f32 {
+    local_pos := linalg.quaternion128_mul_vector3(quat_inv_fast(rot), pos - center)
+    return dist_box(local_pos, 0, extent)
+}
+
+// rot must be normalized.
+@(require_results)
+dist_grad_obb :: proc "contextless" (
+    pos:    [3]f32,
+    center: [3]f32,
+    extent: [3]f32,
+    rot:    quaternion128,
+) -> (dist: f32, grad: [3]f32) {
+    local_pos := linalg.quaternion128_mul_vector3(quat_inv_fast(rot), pos - center)
+    dist, grad = dist_grad_box(local_pos, 0, extent)
+    grad = linalg.quaternion128_mul_vector3(rot, grad)
+    return dist, grad
+}

@@ -38,6 +38,13 @@ test_point_vs_capsule :: proc "contextless" (pos: [3]f32, p0, p1: [3]f32, rad: f
     return dist_sq <= rad * rad
 }
 
+@(require_results)
+test_point_vs_obb :: proc "contextless" (pos: [3]f32, center, extent: [3]f32, rot: quaternion128) -> bool {
+    local_pos := linalg.quaternion128_mul_vector3(conj(rot), pos - center)
+    return test_point_vs_aabb(local_pos, -extent, extent)
+}
+
+
 
 // MARK: Sphere
 
@@ -64,6 +71,19 @@ test_sphere_vs_triangle :: proc "contextless" (pos: [3]f32, rad: f32, tri: [3][3
     dist_sq := sq_dist_triangle(pos, tri)
     return dist_sq <= rad * rad
 }
+
+@(require_results)
+test_sphere_vs_obb :: proc "contextless" (
+    pos:    [3]f32,
+    rad:    f32,
+    center: [3]f32,
+    extent: [3]f32,
+    rot:    quaternion128,
+) -> bool {
+    local_pos := linalg.quaternion128_mul_vector3(conj(rot), pos - center)
+    return test_sphere_vs_box(local_pos, rad, 0, extent)
+}
+
 
 
 // MARK: AABB
