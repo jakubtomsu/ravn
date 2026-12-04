@@ -39,7 +39,7 @@ sweep_point_vs_shape :: proc(
         return t, 0, ok
 
     case .Mesh:
-        inv := conj(shape.rot)
+        inv := geom.quat_inv_fast(shape.rot)
         local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
         local_move := linalg.quaternion128_mul_vector3(inv, move)
         if shape.rad < NO_RAD_EPS {
@@ -103,7 +103,7 @@ sweep_sphere_vs_shape :: proc(
         return t, 0, ok
 
     case .Mesh:
-        inv := conj(shape.rot)
+        inv := geom.quat_inv_fast(shape.rot)
         local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
         local_move := linalg.quaternion128_mul_vector3(inv, move)
         return sweep_sphere_vs_mesh_local(
@@ -203,7 +203,7 @@ find_contacts_sphere_vs_shape :: proc(
         dist -= r
 
     case .Mesh:
-        inv := conj(shape.rot)
+        inv := geom.quat_inv_fast(shape.rot)
         local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
         num_new_triangles := find_potential_contact_triangles_sphere_vs_mesh_local(
             pos = local_pos,
@@ -331,12 +331,58 @@ test_sphere_vs_mesh_local :: proc(
             bvh.iter_pop(&iter) or_break
 
         } else {
-
             child0 := transmute(bvh.Node_SIMD4)mesh.blas.nodes[iter.first + 0]
             child1 := transmute(bvh.Node_SIMD4)mesh.blas.nodes[iter.first + 1]
             hit0 := geom.test_point_vs_aabb_simd_single(pos_simd, child0.min * scale_simd - rad, child0.max * scale_simd + rad)
             hit1 := geom.test_point_vs_aabb_simd_single(pos_simd, child1.min * scale_simd - rad, child1.max * scale_simd + rad)
+            bvh.iter_unordered_next(&iter, hit0, hit1) or_break
+        }
+    }
 
+    return -1, false
+}
+
+@(require_results)
+test_capsule_vs_mesh_local :: proc(
+    p0, p1:     [3]f32,
+    rad:        f32,
+    handle:     Mesh_Handle,
+    scale:      [3]f32 = 1,
+) -> (i32, bool) #no_bounds_check {
+    mesh, mesh_ok := get_mesh(handle)
+    if !mesh_ok {
+        return -1, false
+    }
+
+    center := (p0 + p1) * 0.5
+    extent := linalg.abs(p1 - p0) + rad
+    center_simd := transmute(#simd[4]f32)center.xyzz
+    extent_simd := transmute(#simd[4]f32)extent.xyzz
+    scale_simd := transmute(#simd[4]f32)scale.xyzz
+
+    for iter := bvh.iter(&mesh.blas); iter.node != nil; {
+        if iter.len != 0 {
+            for offs in 0..<int(iter.len) {
+                index := mesh.blas.indices[int(iter.first) + offs]
+                tri := mesh.triangles[index]
+                verts := [3][3]f32{
+                    scale * mesh.verts[tri[0]],
+                    scale * mesh.verts[tri[1]],
+                    scale * mesh.verts[tri[2]],
+                }
+
+                if geom.test_capsule_vs_triangle(p0, p1, rad, verts) {
+                    return i32(index), true
+                }
+            }
+
+            bvh.iter_pop(&iter) or_break
+
+        } else {
+            child0 := transmute(bvh.Node_SIMD4)mesh.blas.nodes[iter.first + 0]
+            child1 := transmute(bvh.Node_SIMD4)mesh.blas.nodes[iter.first + 1]
+            hit0 := geom.test_point_vs_aabb_simd_single(center_simd, child0.min * scale_simd - extent_simd, child0.max * scale_simd + extent_simd)
+            hit1 := geom.test_point_vs_aabb_simd_single(center_simd, child1.min * scale_simd - extent_simd, child1.max * scale_simd + extent_simd)
             bvh.iter_unordered_next(&iter, hit0, hit1) or_break
         }
     }
@@ -419,10 +465,48 @@ test_sphere_vs_shape :: proc(
         return 0, geom.test_sphere_vs_obb(pos, r, shape.pos, shape.ext, shape.rot)
 
     case .Mesh:
-        inv := conj(shape.rot)
+        inv := geom.quat_inv_fast(shape.rot)
         local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
         return test_sphere_vs_mesh_local(
             pos = local_pos,
+            rad = r,
+            handle = shape.handle,
+            scale = shape.ext,
+        )
+    }
+
+    return -1, false
+}
+
+
+@(require_results)
+test_capsule_vs_shape :: proc(
+    p0, p1: [3]f32,
+    rad:    f32,
+    shape:  Shape,
+) -> (prim: i32, ok: bool) {
+    r := shape.rad + rad
+
+    switch shape.kind {
+    case .Sphere:
+        return 0, geom.test_capsule_vs_sphere(p0, p1, rad, shape.pos, shape.rad)
+
+    case .Capsule:
+        return 0, geom.test_capsule_vs_capsule(p0, p1, rad, shape.pos, shape.ext, shape.rad)
+
+    case .Aligned_Box:
+        return 0, geom.test_capsule_vs_box(p0, p1, r, shape.pos, shape.ext)
+
+    case .Oriented_Box:
+        return 0, geom.test_capsule_vs_obb(p0, p1, r, shape.pos, shape.ext, shape.rot)
+
+    case .Mesh:
+        inv := geom.quat_inv_fast(shape.rot)
+        local_p0 := linalg.quaternion128_mul_vector3(inv, p0 - shape.pos)
+        local_p1 := linalg.quaternion128_mul_vector3(inv, p1 - shape.pos)
+        return test_capsule_vs_mesh_local(
+            p0 = local_p0,
+            p1 = local_p1,
             rad = r,
             handle = shape.handle,
             scale = shape.ext,
@@ -503,7 +587,7 @@ get_shape_gradient :: proc(shape: Shape, query_origin_pos: [3]f32, hit: [3]f32, 
         assert(mesh_ok)
         assert(prim >= 0 && prim < i32(len(mesh.triangles)))
 
-        inv := conj(shape.rot)
+        inv := geom.quat_inv_fast(shape.rot)
         local_pos := linalg.quaternion128_mul_vector3(inv, hit - shape.pos)
 
         tri := mesh.triangles[prim]
