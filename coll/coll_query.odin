@@ -42,7 +42,12 @@ Overlap :: struct {
     pos:    [3]f32,
     rad:    f32,
 
-    shapes: []i32,
+    shapes: []Overlap_Shape,
+}
+
+Overlap_Shape :: struct {
+    shape:  i32,
+    prim:   i32,
 }
 
 Contact :: struct {
@@ -349,57 +354,11 @@ test_sphere :: proc(
         prim = -1,
     }
 
-    step := &_state.step_data[_state.step_read]
-
-    pos_simd := transmute(#simd[4]f32)pos.xyzz
-
-    if brute_force {
-        for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
-                continue
-            }
-
-            prim, overlaps := test_sphere_vs_shape(pos, rad, shape)
-            if overlaps {
-                result.shape = i32(index)
-                result.layer = shape.layer
-                result.prim = prim
-                result.id = shape.id
-                return result, true
-            }
-        }
-    } else {
-        for iter := bvh.iter(&step.tlas); iter.node != nil; {
-            if iter.len != 0 {
-                for offs in 0..<int(iter.len) {
-                    index := step.tlas.indices[int(iter.first) + offs]
-                    shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
-                        continue
-                    }
-
-                    prim, overlaps := test_sphere_vs_shape(pos, rad, shape)
-                    if overlaps {
-                        result.shape = i32(index)
-                        result.layer = shape.layer
-                        result.prim = prim
-                        result.id = shape.id
-                        return result, true
-                    }
-                }
-                bvh.iter_pop(&iter) or_break
-
-            } else {
-                child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
-                child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geom.test_point_vs_aabb_simd_single(pos_simd, child0.min - rad, child0.max + rad)
-                t1 := geom.test_point_vs_aabb_simd_single(pos_simd, child1.min - rad, child1.max + rad)
-                bvh.iter_unordered_next(&iter, t0, t1) or_break
-            }
-        }
-    }
-
-    return result, ok
+    shapes: [1]Overlap_Shape
+    overlap := overlap_sphere_buf(pos, rad, shapes[:], layers, brute_force=brute_force) or_return
+    assert(len(overlap.shapes) == 1)
+    shape := overlap.shapes[0]
+    return _eval_test(shape.shape, shape.prim), true
 }
 
 // Checks for any collider overlap.
@@ -417,60 +376,20 @@ test_capsule :: proc(
         prim = -1,
     }
 
-    step := &_state.step_data[_state.step_read]
+    shapes: [1]Overlap_Shape
+    overlap := overlap_capsule_buf(p0, p1, rad, shapes[:], layers, brute_force=brute_force) or_return
+    assert(len(overlap.shapes) == 1)
+    shape := overlap.shapes[0]
+    return _eval_test(shape.shape, shape.prim), true
+}
 
-    center := (p0 + p1) * 0.5
-    extent := linalg.abs(p1 - p0) + rad
-    center_simd := transmute(#simd[4]f32)center.xyzz
-    extent_simd := transmute(#simd[4]f32)extent.xyzz
-
-    if brute_force {
-        for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
-                continue
-            }
-
-            prim, overlaps := test_capsule_vs_shape(p0, p1, rad, shape)
-            if overlaps {
-                result.shape = i32(index)
-                result.layer = shape.layer
-                result.prim = prim
-                result.id = shape.id
-                return result, true
-            }
-        }
-    } else {
-        for iter := bvh.iter(&step.tlas); iter.node != nil; {
-            if iter.len != 0 {
-                for offs in 0..<int(iter.len) {
-                    index := step.tlas.indices[int(iter.first) + offs]
-                    shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
-                        continue
-                    }
-
-                    prim, overlaps := test_capsule_vs_shape(p0, p1, rad, shape)
-                    if overlaps {
-                        result.shape = i32(index)
-                        result.layer = shape.layer
-                        result.prim = prim
-                        result.id = shape.id
-                        return result, true
-                    }
-                }
-                bvh.iter_pop(&iter) or_break
-
-            } else {
-                child0 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 0]
-                child1 := transmute(bvh.Node_SIMD4)step.tlas.nodes[iter.first + 1]
-                t0 := geom.test_point_vs_aabb_simd_single(center_simd, child0.min - extent_simd, child0.max + extent_simd)
-                t1 := geom.test_point_vs_aabb_simd_single(center_simd, child1.min - extent_simd, child1.max + extent_simd)
-                bvh.iter_unordered_next(&iter, t0, t1) or_break
-            }
-        }
-    }
-
-    return result, ok
+_eval_test :: proc(shape_index: i32, prim_index: i32) -> (result: Test) {
+    shape := get_shape(shape_index)
+    result.shape = i32(shape_index)
+    result.layer = shape.layer
+    result.prim = prim_index
+    result.id = shape.id
+    return result
 }
 
 
@@ -487,7 +406,7 @@ overlap_sphere :: proc(
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
-    buf := make([]i32, max_overlaps, allocator)
+    buf := make([]Overlap_Shape, max_overlaps, allocator)
     return overlap_sphere_buf(pos, rad, buf, layers, brute_force = brute_force)
 }
 
@@ -501,7 +420,7 @@ overlap_capsule :: proc(
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
-    buf := make([]i32, max_overlaps, allocator)
+    buf := make([]Overlap_Shape, max_overlaps, allocator)
     return overlap_capsule_buf(p0, p1, rad, buf, layers, brute_force = brute_force)
 }
 
@@ -509,7 +428,7 @@ overlap_capsule :: proc(
 overlap_sphere_buf :: proc(
     pos:            [3]f32,
     rad:            f32,
-    shapes:         []i32,
+    shapes:         []Overlap_Shape,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
@@ -529,9 +448,12 @@ overlap_sphere_buf :: proc(
                 continue
             }
 
-            _, overlaps := test_sphere_vs_shape(pos, rad, shape)
+            prim, overlaps := test_sphere_vs_shape(pos, rad, shape)
             if overlaps {
-                shapes[used_shapes] = i32(index)
+                shapes[used_shapes] = {
+                    shape = i32(index),
+                    prim = prim,
+                }
                 used_shapes += 1
                 if int(used_shapes) >= len(shapes) {
                     break
@@ -549,9 +471,12 @@ overlap_sphere_buf :: proc(
                         continue
                     }
 
-                    _, overlaps := test_sphere_vs_shape(pos, rad, shape)
+                    prim, overlaps := test_sphere_vs_shape(pos, rad, shape)
                     if overlaps {
-                        shapes[used_shapes] = i32(index)
+                        shapes[used_shapes] = {
+                            shape = i32(index),
+                            prim = prim,
+                        }
                         used_shapes += 1
                         if int(used_shapes) >= len(shapes) {
                             break node_loop
@@ -579,7 +504,7 @@ overlap_sphere_buf :: proc(
 overlap_capsule_buf :: proc(
     p0, p1:         [3]f32,
     rad:            f32,
-    shapes:         []i32,
+    shapes:         []Overlap_Shape,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
@@ -602,9 +527,12 @@ overlap_capsule_buf :: proc(
                 continue
             }
 
-            _, overlaps := test_capsule_vs_shape(p0, p1, rad, shape)
+            prim, overlaps := test_capsule_vs_shape(p0, p1, rad, shape)
             if overlaps {
-                shapes[used_shapes] = i32(index)
+                shapes[used_shapes] = {
+                    shape = i32(index),
+                    prim = prim,
+                }
                 used_shapes += 1
                 if int(used_shapes) >= len(shapes) {
                     break
@@ -622,9 +550,12 @@ overlap_capsule_buf :: proc(
                         continue
                     }
 
-                    _, overlaps := test_capsule_vs_shape(p0, p1, rad, shape)
+                    prim, overlaps := test_capsule_vs_shape(p0, p1, rad, shape)
                     if overlaps {
-                        shapes[used_shapes] = i32(index)
+                        shapes[used_shapes] = {
+                            shape = i32(index),
+                            prim = prim,
+                        }
                         used_shapes += 1
                         if int(used_shapes) >= len(shapes) {
                             break node_loop
