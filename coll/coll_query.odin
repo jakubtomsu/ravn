@@ -65,6 +65,7 @@ collide_sphere :: proc(
     vel:            [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     max_contacts    := 8,
     max_triangles   := 32,
     allocator       := context.temp_allocator,
@@ -79,6 +80,7 @@ collide_sphere :: proc(
         max_contacts = max_contacts,
         max_triangles = max_triangles,
         layers = layers,
+        ignore = ignore,
         allocator = allocator,
     )
 
@@ -112,6 +114,7 @@ collide_sphere_swept :: proc(
     vel:            [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     max_sweeps      := 4,
 ) -> (new_pos: [3]f32, new_vel: [3]f32) {
     pos := pos
@@ -121,7 +124,7 @@ collide_sphere_swept :: proc(
     range := linalg.length(vel * step.delta)
 
     for _ in 0..<max_sweeps {
-        pos, vel = _solve_sphere_contacts_position_based(pos, vel, rad = rad, layers = layers, allocator = context.temp_allocator)
+        pos, vel = _solve_sphere_contacts_position_based(pos, vel, rad=rad, layers=layers, ignore=ignore, allocator=context.temp_allocator)
 
         dir := linalg.normalize0(vel)
 
@@ -130,7 +133,7 @@ collide_sphere_swept :: proc(
             return pos, vel
         }
 
-        sweep, sweep_hit := sweep_sphere(pos, move = dir, rad = rad*0.95, range = range, layers = layers)
+        sweep, sweep_hit := sweep_sphere(pos, move = dir, rad = rad*0.95, range=range, layers=layers, ignore=ignore)
 
         if !sweep_hit {
             pos += dir * range
@@ -155,6 +158,7 @@ collide_sphere_swept :: proc(
         vel:            [3]f32,
         rad:            f32,
         layers:         bit_set[0..<NUM_LAYERS],
+        ignore:         u64,
         max_contacts    := 8,
         max_triangles   := 32,
         allocator       := context.temp_allocator,
@@ -166,6 +170,7 @@ collide_sphere_swept :: proc(
             max_triangles = max_triangles,
             allocator = allocator,
             layers = layers,
+            ignore=ignore,
         )
 
         new_pos = pos
@@ -205,6 +210,7 @@ sweep_point :: proc(
     move:           [3]f32,
     range:          f32 = 1,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     brute_force     := false,
 ) -> (result: Sweep, ok: bool) #no_bounds_check #optional_ok {
     result = make_sweep(pos, move, rad = 0, range = range)
@@ -217,7 +223,7 @@ sweep_point :: proc(
 
     if brute_force {
         for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
+            if int(shape.layer) not_in layers || shape.id == ignore {
                 continue
             }
 
@@ -232,7 +238,7 @@ sweep_point :: proc(
                 for offs in 0..<int(iter.len) {
                     index := step.tlas.indices[int(iter.first) + offs]
                     shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
+                    if int(shape.layer) not_in layers || shape.id == ignore {
                         continue
                     }
 
@@ -266,6 +272,7 @@ sweep_sphere :: proc(
     rad:            f32,
     range:          f32 = 1,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     brute_force     := false,
 ) -> (result: Sweep, ok: bool) #optional_ok #no_bounds_check {
     result = make_sweep(pos, move, rad = rad, range = range)
@@ -278,7 +285,7 @@ sweep_sphere :: proc(
 
     if brute_force {
         for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
+            if int(shape.layer) not_in layers || shape.id == ignore {
                 continue
             }
 
@@ -293,7 +300,7 @@ sweep_sphere :: proc(
                 for offs in 0..<int(iter.len) {
                     index := step.tlas.indices[int(iter.first) + offs]
                     shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
+                    if int(shape.layer) not_in layers || shape.id == ignore {
                         continue
                     }
 
@@ -345,6 +352,7 @@ test_sphere :: proc(
     pos:            [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     brute_force     := false,
 ) -> (result: Test, ok: bool) #no_bounds_check {
     result = {
@@ -355,7 +363,7 @@ test_sphere :: proc(
     }
 
     shapes: [1]Overlap_Shape
-    overlap := overlap_sphere_buf(pos, rad, shapes[:], layers, brute_force=brute_force) or_return
+    overlap := overlap_sphere_buf(pos, rad, shapes[:], layers, ignore=ignore, brute_force=brute_force) or_return
     assert(len(overlap.shapes) == 1)
     shape := overlap.shapes[0]
     return _eval_test(shape.shape, shape.prim), true
@@ -367,6 +375,7 @@ test_capsule :: proc(
     p0, p1:         [3]f32,
     rad:            f32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     brute_force     := false,
 ) -> (result: Test, ok: bool) #no_bounds_check {
     result = {
@@ -377,7 +386,7 @@ test_capsule :: proc(
     }
 
     shapes: [1]Overlap_Shape
-    overlap := overlap_capsule_buf(p0, p1, rad, shapes[:], layers, brute_force=brute_force) or_return
+    overlap := overlap_capsule_buf(p0, p1, rad, shapes[:], layers, ignore=ignore, brute_force=brute_force) or_return
     assert(len(overlap.shapes) == 1)
     shape := overlap.shapes[0]
     return _eval_test(shape.shape, shape.prim), true
@@ -403,11 +412,12 @@ overlap_sphere :: proc(
     rad:            f32,
     max_overlaps    := 16,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
     buf := make([]Overlap_Shape, max_overlaps, allocator)
-    return overlap_sphere_buf(pos, rad, buf, layers, brute_force = brute_force)
+    return overlap_sphere_buf(pos, rad, buf, layers, ignore=ignore, brute_force = brute_force)
 }
 
 // Returns all overlapping colliders
@@ -417,11 +427,12 @@ overlap_capsule :: proc(
     rad:            f32,
     max_overlaps    := 16,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
     buf := make([]Overlap_Shape, max_overlaps, allocator)
-    return overlap_capsule_buf(p0, p1, rad, buf, layers, brute_force = brute_force)
+    return overlap_capsule_buf(p0, p1, rad, buf, layers, ignore=ignore, brute_force = brute_force)
 }
 
 @(require_results)
@@ -430,6 +441,7 @@ overlap_sphere_buf :: proc(
     rad:            f32,
     shapes:         []Overlap_Shape,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
     assert(len(shapes) > 0)
@@ -444,7 +456,7 @@ overlap_sphere_buf :: proc(
 
     if brute_force {
         for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
+            if int(shape.layer) not_in layers || shape.id == ignore {
                 continue
             }
 
@@ -467,7 +479,7 @@ overlap_sphere_buf :: proc(
                 for offs in 0..<int(iter.len) {
                     index := step.tlas.indices[int(iter.first) + offs]
                     shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
+                    if int(shape.layer) not_in layers || shape.id == ignore {
                         continue
                     }
 
@@ -506,6 +518,7 @@ overlap_capsule_buf :: proc(
     rad:            f32,
     shapes:         []Overlap_Shape,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64,
     brute_force     := false,
 ) -> (result: Overlap, ok: bool) #optional_ok #no_bounds_check {
     assert(len(shapes) > 0)
@@ -523,7 +536,7 @@ overlap_capsule_buf :: proc(
 
     if brute_force {
         for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
+            if int(shape.layer) not_in layers || shape.id == ignore {
                 continue
             }
 
@@ -546,7 +559,7 @@ overlap_capsule_buf :: proc(
                 for offs in 0..<int(iter.len) {
                     index := step.tlas.indices[int(iter.first) + offs]
                     shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
+                    if int(shape.layer) not_in layers || shape.id == ignore {
                         continue
                     }
 
@@ -593,6 +606,7 @@ find_contacts_sphere :: proc(
     max_contacts    := 8,
     max_triangles   := 32,
     layers:         bit_set[0..<NUM_LAYERS] = ~{},
+    ignore:         u64 = 0,
     allocator       := context.temp_allocator,
     brute_force     := false,
 ) -> (result_contacts: []Contact) #no_bounds_check {
@@ -605,6 +619,7 @@ find_contacts_sphere :: proc(
         out_contacts = contacts,
         out_triangles = triangles,
         layers = layers,
+        ignore = ignore,
         brute_force = brute_force,
     )
 
@@ -628,6 +643,7 @@ find_contacts_sphere_buf :: proc(
     out_contacts:   []Contact,
     out_triangles:  []Triangle_Contact,
     layers:         bit_set[0..<NUM_LAYERS],
+    ignore:         u64,
     brute_force     := false,
 ) -> (num_contacts: i32, num_triangles: i32) #no_bounds_check {
     assert(len(out_contacts) > 0)
@@ -638,7 +654,7 @@ find_contacts_sphere_buf :: proc(
     if brute_force {
 
         for shape, index in step.shapes {
-            if int(shape.layer) not_in layers {
+            if int(shape.layer) not_in layers || shape.id == ignore {
                 continue
             }
 
@@ -674,7 +690,7 @@ find_contacts_sphere_buf :: proc(
                 for offs in 0..<int(iter.len) {
                     index := step.tlas.indices[int(iter.first) + offs]
                     shape := step.shapes[index]
-                    if int(shape.layer) not_in layers {
+                    if int(shape.layer) not_in layers || shape.id == ignore {
                         continue
                     }
 

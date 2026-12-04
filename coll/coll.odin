@@ -378,6 +378,8 @@ destroy_mesh :: proc(handle: Mesh_Handle) -> bool {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // MARK: Collider submission
 //
+// NOTE: ID 0 gets ignored by queries by default. It is recommended to use value of 0 as an invalid sentinel.
+//
 
 to_id :: proc(val: $T) -> (result: u64) where size_of(T) <= size_of(u64) {
     val := val
