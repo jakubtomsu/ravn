@@ -13,7 +13,7 @@ main :: proc() {
 @(require) import "../audio/qoa"
 @(require) import "../audio/wav"
 @(require) import "../bvh"
-@(require) import "../collision"
+@(require) import "../coll"
 @(require) import "../geom"
 @(require) import "../debugdraw"
 @(require) import "../util"

@@ -34,14 +34,9 @@ dist_grad_sphere :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -
 
 @(require_results)
 dist_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
-    return intrinsics.sqrt(sq_dist_box(pos, center, rad))
-}
-
-@(require_results)
-sq_dist_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
     q := linalg.abs(pos - center) - rad
     m := max(q.x, q.y, q.z)
-    return linalg.length2(linalg.max(q, 0.0)) + min(m, 0.0)
+    return linalg.length(linalg.max(q, 0.0)) + min(m, 0.0)
 }
 
 @(require_results)
@@ -66,11 +61,6 @@ dist_grad_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -
 @(require_results)
 dist_aabb :: proc "contextless" (pos: [3]f32, min, max: [3]f32) -> f32 {
     return dist_box(pos, (min + max) * 0.5, (max - min) * 0.5)
-}
-
-@(require_results)
-sq_dist_aabb :: proc "contextless" (pos: [3]f32, min, max: [3]f32) -> f32 {
-    return sq_dist_box(pos, (min + max) * 0.5, (max - min) * 0.5)
 }
 
 @(require_results)
