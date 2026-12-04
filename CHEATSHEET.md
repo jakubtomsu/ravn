@@ -4,11 +4,11 @@
 ## Packages
 
 - [base](#base) - 60 procedures
-- [bvh](#bvh) - 18 procedures
+- [bvh](#bvh) - 20 procedures
 - [collision](#collision) - 45 procedures
 - [debugdraw](#debugdraw) - 33 procedures
 - [entities](#entities) - 20 procedures
-- [geometry](#geometry) - 41 procedures
+- [geom](#geom) - 59 procedures
 - [gpu](#gpu) - 62 procedures
 - [imgui](#imgui) - 15 procedures
 - [imgui_impl_gpu](#imgui_impl_gpu) - 5 procedures
@@ -112,24 +112,26 @@ spsc_pop(q: ^$T/SPSC($N, $V)) -> (result: V, ok: bool)
 ### bvh.odin
 
 ```odin
-max_nodes_for_prims(#any_int num_prims: int) -> int
-init(bvh: ^BVH, nodes: []Node, indices: []u32, prims: [][2][3]f32 = nil, #any_int max_leaf_prims := 3)
-init_prims(bvh: ^BVH, prims: [][2][3]f32) // Re-initialize the primitive buffer only and clears the existing nodes.
-build_none(bvh: ^BVH) // Not actual BVH, contains a single huge node with all prims.
-build_mid(bvh: ^BVH, curr_index := 0) // Very fast but the result isn't a high-quality tree.
-build_mean_sah(bvh: ^BVH, curr_index := 0) // Similar to mid, spends more time selecting better split.
-build_sah(bvh: ^BVH, curr_index := 0) // Very slow, each node is O(n_prims^2).
-build_binned(bvh: ^BVH, num_bins := 8, curr_index := 0)
+init(bvh: ^BVH, #any_int max_prims: int, #any_int max_leaf_prims := 3, allocator := context.allocator) -> bool
+destroy(bvh: ^BVH)
+build_none(bvh: ^BVH, prims: []Primitive) // Not actual BVH, contains a single huge node with all prims.
+build_midpoint(bvh: ^BVH, prims: []Primitive) // Very fast but the result isn't a high-quality tree.
+build_mean_sah(bvh: ^BVH, prims: []Primitive) // Similar to mid, spends more time selecting better split.
+build_sah(bvh: ^BVH, prims: []Primitive) // Very slow, each node is O(n_prims^2).
+build_binned(bvh: ^BVH, prims: []Primitive, num_bins := 8)
+build_binned(bvh: ^BVH, prims: []Primitive, num_bins := 8)
 iter(bvh: ^BVH) -> Iter
 iter_pop(iter: ^Iter) -> bool
 iter_next(iter: ^Iter, t0, t1: f32) -> bool // t0, t1: intersection times for the children of the current node. Use max(f32) on miss.
 iter_unordered_next(iter: ^Iter, hit0, hit1: bool) -> bool
-refit(bvh: ^BVH, index := 0)
+refit(bvh: ^BVH, prims: []Primitive, index := 0)
 calc_sah(bvh: BVH, index := 0) -> f32 // Can be normalized by root surface area.
 calc_height(bvh: BVH, index := 0) -> int
+calc_leaf_depths(bvh: BVH, index := 0) -> (min_depth, max_depth: int, avg_depth: f32)
 vec_min(a, b: [3]f32) -> [3]f32
 vec_max(a, b: [3]f32) -> [3]f32
 surface_area(min, max: [3]f32) -> f32
+max_nodes_for_prims(#any_int num_prims: int) -> int
 ```
 
 ## collision
@@ -225,7 +227,7 @@ aabb(min: [3]f32, max: [3]f32, col := WHITE, time: f32 = 0, fill := false)
 box_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 cylinder_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 cone_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
-arrow(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
+arrow(pos0: [3]f32, pos1: [3]f32, rad: f32 = 0.1, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 grid(pos: [3]f32 = 0, axis_a: [3]f32 = {1, 0, 0}, axis_b: [3]f32 = {0, 0, 1}, col: [2][4]u8 = {WHITE, LIGHT_GRAY}, segments: [2]i32 = 5, time: f32 = 0)
 calc_line_mat(dir: [3]f32, rad: [2]f32) -> (result: matrix[3, 3]f32) // Y is "forward"
 shape(kind: Shape_Kind, pos: [3]f32, mat: matrix[3, 3]f32 = 1, col: [4]u8 = WHITE, time: f32 = 0)
@@ -266,48 +268,72 @@ begin_sub(ents: ^$Ents/Entities($Variant_Union, $Subtype_Union), $Sub: typeid) -
 next_sub(it: ^Iter_Subtype($Variant_Union, $Subtype_Union, $Sub)) -> (ok: bool)
 ```
 
-## geometry
+## geom
 
-### geometry_bounds.odin
-
-```odin
-get_oriented_box_bounds(pos: [3]f32, rad: [3]f32, rot: matrix[3, 3]f32) -> (min, max: [3]f32)
-```
-
-### geometry_dist.odin
+### geom_bounds.odin
 
 ```odin
-get_sphere_dist_sq(pos: [3]f32, center: [3]f32, rad: f32) -> f32
-get_sphere_dist(pos: [3]f32, center: [3]f32, rad: f32) -> f32
-get_sphere_dist_grad(pos: [3]f32, center: [3]f32, rad: f32) -> (dist: f32, grad: [3]f32)
-get_box_dist(pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32
-get_box_dist_grad(pos: [3]f32, center: [3]f32, rad: [3]f32) -> (dist: f32, grad: [3]f32)
-get_capsule_dist_sq(pos: [3]f32, points: [2][3]f32, rad: f32) -> f32
-get_capsule_dist(pos: [3]f32, points: [2][3]f32, rad: f32) -> f32
-get_line_dist(pos: [3]f32, points: [2][3]f32) -> f32
-get_line_dist_sq(pos: [3]f32, points: [2][3]f32) -> f32
-get_line_dist_grad(pos: [3]f32, points: [2][3]f32) -> (dist: f32, grad: [3]f32) // Capsule
-get_cylinder_dist(pos: [3]f32, points: [2][3]f32, rad: f32) -> f32
-get_triangle_dist(pos: [3]f32, tri: [3][3]f32) -> (dist: f32)
-get_triangle_dist_sq(pos: [3]f32, tri: [3][3]f32) -> f32
-get_triangle_dist_grad(pos: [3]f32, tri: [3][3]f32) -> (dist: f32, grad: [3]f32)
+oriented_box_bounds(pos: [3]f32, rad: [3]f32, rot: matrix[3, 3]f32) -> (min, max: [3]f32)
 ```
 
-### geometry_overlap.odin
+### geom_closest.odin
+
+```odin
+closest_point_plane(pos: [3]f32, normal: [3]f32, dist: [3]f32) -> [3]f32
+closest_point_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> [3]f32
+closest_point_aabb(pos: [3]f32, min: [3]f32, max: [3]f32) -> [3]f32
+closest_point_segment(pos, a, b: [3]f32) -> (point: [3]f32, t: f32)
+closest_points_between_segments(a0, a1, b0, b1: [3]f32) -> (points: [2][3]f32, t: [2]f32) // Segment a0:a1 vs b0:b1
+closest_point_triangle(pos: [3]f32, tri: [3][3]f32) -> (closest: [3]f32, feature_kind: Voronoi_Feature_Kind, feature_index: i32) // Edges: 01, 02, 12
+```
+
+### geom_dist.odin
+
+```odin
+dist_plane(pos: [3]f32, normal: [3]f32, offset: f32) -> f32 // Assumes normal has length==1.
+sq_dist_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> f32
+dist_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> f32
+dist_grad_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> (dist: f32, grad: [3]f32)
+dist_box(pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32
+sq_dist_box(pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32
+dist_grad_box(pos: [3]f32, center: [3]f32, rad: [3]f32) -> (dist: f32, grad: [3]f32)
+dist_aabb(pos: [3]f32, min, max: [3]f32) -> f32
+sq_dist_aabb(pos: [3]f32, min, max: [3]f32) -> f32
+dist_grad_aabb(pos: [3]f32, min, max: [3]f32) -> (dist: f32, grad: [3]f32)
+sq_dist_capsule(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32
+dist_capsule(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32
+dist_segment(pos: [3]f32, p0, p1: [3]f32) -> f32
+sq_dist_segment(pos: [3]f32, p0, p1: [3]f32) -> f32
+dist_grad_segment(pos: [3]f32, p0, p1: [3]f32) -> (dist: f32, grad: [3]f32)
+dist_cylinder(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32
+dist_triangle(pos: [3]f32, tri: [3][3]f32) -> (dist: f32)
+sq_dist_triangle(pos: [3]f32, tri: [3][3]f32) -> f32
+dist_grad_triangle(pos: [3]f32, tri: [3][3]f32) -> (dist: f32, grad: [3]f32)
+sq_dist_between_segments(a0, a1, b0, b1: [3]f32) -> (dist: f32)
+dist_between_segments(a0, a1, b0, b1: [3]f32) -> (dist: f32)
+```
+
+### geom_overlap.odin
 
 ```odin
 test_point_vs_aabb(pos: [3]f32, min, max: [3]f32) -> bool
 test_point_vs_aabb_simd_single(pos: #simd[4]f32, min, _max: #simd[4]f32) -> bool
 test_point_vs_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> bool
-test_point_vs_capsule(pos: [3]f32, points: [2][3]f32, rad: f32) -> bool
+test_point_vs_capsule(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> bool
 test_sphere_vs_sphere(pos_a: [3]f32, rad_a: f32, pos_b: [3]f32, rad_b: f32) -> bool
 test_sphere_vs_box(pos: [3]f32, rad: f32, center, extent: [3]f32) -> bool
 test_sphere_vs_aabb(pos: [3]f32, rad: f32, aabb_min, aabb_max: [3]f32) -> bool
 test_sphere_vs_triangle(pos: [3]f32, rad: f32, tri: [3][3]f32) -> bool
 test_aabb_vs_aabb(a_min, a_max: [3]f32, b_min, b_max: [3]f32) -> bool
+test_capsule_vs_point(p0, p1: [3]f32, rad: f32, pos: [3]f32) -> bool
+test_capsule_vs_plane(p0, p1: [3]f32, rad: f32, normal: [3]f32, dist: f32) -> bool
+test_capsule_vs_sphere(p0, p1: [3]f32, rad_a: f32, pos: [3]f32, rad_b: f32) -> bool
+test_capsule_vs_capsule(points_a: [2][3]f32, rad_a: f32, points_b: [2][3]f32, rad_b: f32) -> bool
+test_capsule_vs_triangle(p0, p1: [3]f32, rad: f32, tri: [3][3]f32) -> bool
+test_capsule_vs_aabb(p0, p1: [3]f32, rad: f32, min, max: [3]f32) -> bool
 ```
 
-### geometry_sweep.odin
+### geom_sweep.odin
 
 ```odin
 sweep_point_vs_plane(pos: [3]f32, move: [3]f32, normal: [3]f32, dist: f32, range: f32 = 1) -> (t: f32, ok: bool)
@@ -318,20 +344,14 @@ sweep_point_vs_aabb_simd_single(pos: #simd[4]f32, inv_move: #simd[4]f32, aabb_mi
 sweep_point_vs_aabb_simd(pos: [3]#simd[LANES]f32, inv_move: [3]#simd[LANES]f32, aabb_min: [3]#simd[LANES]f32, aabb_max: [3]#simd[LANES]f32, range: #simd[LANES]f32 = 1) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32)
 sweep_point_vs_triangle(pos: [3]f32, move: [3]f32, tri: [3][3]f32, range: f32 = 1) -> (t: f32, ok: bool)
 sweep_point_vs_triangle_simd(pos: [3]#simd[LANES]f32, move: [3]#simd[LANES]f32, tri: [3][3]#simd[LANES]f32, range: #simd[LANES]f32 = 1) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32)
-sweep_point_vs_uncapped_cylinder(pos: [3]f32, move: [3]f32, points: [2][3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
-sweep_point_vs_cylinder(pos: [3]f32, move: [3]f32, points: [2][3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
-sweep_point_vs_capsule(pos: [3]f32, move: [3]f32, points: [2][3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
+sweep_point_vs_uncapped_cylinder(pos: [3]f32, move: [3]f32, p0, p1: [3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
+sweep_point_vs_cylinder(pos: [3]f32, move: [3]f32, p0, p1: [3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
+sweep_point_vs_capsule(pos: [3]f32, move: [3]f32, p0, p1: [3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
 sweep_sphere_vs_aabb(pos: [3]f32, move: [3]f32, rad: f32, aabb_min: [3]f32, aabb_max: [3]f32, range: f32 = 1) -> (t: f32, ok: bool) // Inspired by:
 sweep_sphere_vs_triangle(pos: [3]f32, move: [3]f32, rad: f32, tri: [3][3]f32, range: f32 = 1) -> (t: f32, ok: bool)
 dot_simd(a, b: [3]#simd[LANES]f32) -> #simd[LANES]f32
 cross_simd(a, b: [3]#simd[LANES]f32) -> [3]#simd[LANES]f32
 length2_simd(a: [3]#simd[LANES]f32) -> #simd[LANES]f32
-```
-
-### geometry_voronoi.odin
-
-```odin
-get_triangle_closest_point(pos: [3]f32, tri: [3][3]f32) -> (closest: [3]f32, feature_kind: Voronoi_Feature_Kind, feature_index: i32) // Edges: 01, 02, 12
 ```
 
 ## gpu
@@ -379,7 +399,7 @@ end_compute_pass()
 set_compute_pipeline(handle: Compute_Pipeline_Handle)
 update_constants(handle: Resource_Handle, data: []byte, loc := #caller_location)
 update_buffer(handle: Resource_Handle, offset := 0, buffers: ..[]byte, loc := #caller_location) -> bool // "buffers" can be multiple separate slices of CPU memory, written consecutively to the GPU memory.
-update_texture_2d(handle: Resource_Handle, data: []byte, #any_int slice: i32 = 0) -> bool
+update_texture(handle: Resource_Handle, data: []byte, size: [3]i32 = 0, offset: [3]i32 = 0) -> bool // Writes new contents into 2D textures, 2D texture arrays or 3D textures.
 draw_non_indexed(#any_int vertex_num: int, #any_int instance_num: int = 1, #any_int vertex_offset: int = 0, #any_int instance_offset: int = 0) // offsets are measured in elements, not bytes
 draw_indexed(#any_int index_num: int, #any_int instance_num: int = 1, #any_int index_offset: int = 0, #any_int vertex_offset: int = 0, #any_int instance_offset: int = 0) // offsets are measured in elements, not bytes
 dispatch_compute(size: [3]i32)
