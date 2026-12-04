@@ -1,4 +1,4 @@
-package ravn_collision
+package ravn_coll
 
 import "../geom"
 import "../bvh"

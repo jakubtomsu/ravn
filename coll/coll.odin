@@ -1,5 +1,5 @@
 #+vet shadowing explicit-allocators
-package ravn_collision
+package ravn_coll
 
 import "base:intrinsics"
 import "base:runtime"

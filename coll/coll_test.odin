@@ -1,7 +1,7 @@
 #+test
 #+private file
 #+vet shadowing explicit-allocators
-package ravn_collision
+package ravn_coll
 
 import "core:math/linalg"
 import "core:math/rand"
