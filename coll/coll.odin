@@ -1290,12 +1290,3 @@ get_mesh_triangle :: proc(handle: Mesh_Handle, #any_int tri_index: int) -> (vert
         mesh.verts[tri[2]],
     }, true
 }
-
-
-
-@(require_results)
-clone_slice :: proc(a: $T/[]$E, align: int, allocator := context.allocator, loc := #caller_location) -> ([]E, bool) #optional_ok {
-    d, err := runtime.make_aligned([]E, len(a), align, allocator, loc)
-    copy(d[:], a)
-    return d, err == nil
-}
