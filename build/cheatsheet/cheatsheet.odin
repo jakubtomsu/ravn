@@ -41,7 +41,7 @@ main :: proc() {
             "platform",
             "input",
             "geom",
-            "collision",
+            "coll",
             "bvh",
             "entities",
             "imgui/imgui_util",

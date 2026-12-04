@@ -5,10 +5,10 @@
 
 - [base](#base) - 60 procedures
 - [bvh](#bvh) - 20 procedures
-- [collision](#collision) - 45 procedures
+- [coll](#coll) - 49 procedures
 - [debugdraw](#debugdraw) - 33 procedures
 - [entities](#entities) - 20 procedures
-- [geom](#geom) - 59 procedures
+- [geom](#geom) - 68 procedures
 - [gpu](#gpu) - 62 procedures
 - [imgui](#imgui) - 15 procedures
 - [imgui_impl_gpu](#imgui_impl_gpu) - 5 procedures
@@ -134,9 +134,9 @@ surface_area(min, max: [3]f32) -> f32
 max_nodes_for_prims(#any_int num_prims: int) -> int
 ```
 
-## collision
+## coll
 
-### collision.odin
+### coll.odin
 
 ```odin
 init(state: ^State = nil, allocator := context.allocator)
@@ -159,24 +159,31 @@ add_capsule_shape(p0, p1: [3]f32, rad: f32, #any_int layer: u8 = 0, #any_int id:
 add_box_shape(pos: [3]f32, scale: [3]f32, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
 add_oriented_box_shape(pos: [3]f32, scale: [3]f32, rot: quaternion128, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
 add_mesh_shape(handle: Mesh_Handle, pos: [3]f32 = 0, scale: [3]f32 = 1, rot: quaternion128 = 1, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
+get_shape(shape: i32) -> (: Shape, : bool)
+get_mesh_triangle(handle: Mesh_Handle, #any_int tri_index: int) -> (verts: [3][3]f32, ok: bool)
+```
+
+### coll_query.odin
+
+```odin
 collide_sphere(pos: [3]f32, vel: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, max_contacts := 8, max_triangles := 32, allocator := context.temp_allocator) -> (new_pos: [3]f32, new_vel: [3]f32, contacts: []Contact) // Immediate-mode discrete collision.
 collide_sphere_swept(pos: [3]f32, vel: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, max_sweeps := 4) -> (new_pos: [3]f32, new_vel: [3]f32) // Immediate-mode continous shape-swept collision
 make_sweep(pos: [3]f32, move: [3]f32, rad: f32 = 0, range: f32 = 1) -> Sweep
 sweep_point(pos: [3]f32, move: [3]f32, range: f32 = 1, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Sweep, ok: bool) // World raycast
 sweep_sphere(pos: [3]f32, move: [3]f32, rad: f32, range: f32 = 1, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Sweep, ok: bool) // World spherecast
 eval_sweep(sweep: ^Sweep)
-test_sphere(pos: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Test, ok: bool) // Checks for *any* collider overlap.
+test_sphere(pos: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Test, ok: bool) // Checks for any collider overlap.
+test_capsule(p0, p1: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Test, ok: bool) // Checks for any collider overlap.
 overlap_sphere(pos: [3]f32, rad: f32, max_overlaps := 16, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, allocator := context.temp_allocator, brute_force := false) -> (result: Overlap, ok: bool) // Returns all overlapping colliders
-overlap_sphere_buf(pos: [3]f32, rad: f32, shapes: []i32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Overlap, ok: bool)
+overlap_capsule(p0, p1: [3]f32, rad: f32, max_overlaps := 16, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, allocator := context.temp_allocator, brute_force := false) -> (result: Overlap, ok: bool) // Returns all overlapping colliders
+overlap_sphere_buf(pos: [3]f32, rad: f32, shapes: []Overlap_Shape, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Overlap, ok: bool)
+overlap_capsule_buf(p0, p1: [3]f32, rad: f32, shapes: []Overlap_Shape, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Overlap, ok: bool)
 find_contacts_sphere(pos: [3]f32, rad: f32, max_contacts := 8, max_triangles := 32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, allocator := context.temp_allocator, brute_force := false) -> (result_contacts: []Contact)
 find_contacts_sphere_buf(pos: [3]f32, rad: f32, out_contacts: []Contact, out_triangles: []Triangle_Contact, layers: bit_set[0 ..< NUM_LAYERS], brute_force := false) -> (num_contacts: i32, num_triangles: i32) // Does not filter the contacts.
 generate_filtered_sphere_vs_triangle_contacts(pos: [3]f32, rad: f32, out_contacts: []Contact, triangles: []Triangle_Contact) -> (num_contacts: i32) // https://www.codercorner.com/MeshContacts.pdf
-get_shape(shape: i32) -> (: Shape, : bool)
-get_mesh_triangle(handle: Mesh_Handle, #any_int tri_index: int) -> (verts: [3][3]f32, ok: bool)
-clone_slice(a: $T/[]$E, align: int, allocator := context.allocator, loc := #caller_location) -> (: []E, : bool)
 ```
 
-### collision_shape.odin
+### coll_shape.odin
 
 ```odin
 sweep_point_vs_shape(pos: [3]f32, move: [3]f32, shape: Shape, range: f32) -> (t: f32, prim: i32, ok: bool)
@@ -185,8 +192,10 @@ sweep_point_vs_mesh_local(pos: [3]f32, move: [3]f32, handle: Mesh_Handle, range:
 find_contacts_sphere_vs_shape(pos: [3]f32, rad: f32, shape: Shape, out_contacts: []Contact, out_triangles: []Triangle_Contact) -> (num_contacts: i32, num_triangles: i32)
 sweep_sphere_vs_mesh_local(pos: [3]f32, move: [3]f32, rad: f32, handle: Mesh_Handle, scale: [3]f32 = 1, range: f32 = 1) -> (t: f32, prim: i32, ok: bool)
 test_sphere_vs_mesh_local(pos: [3]f32, rad: f32, handle: Mesh_Handle, scale: [3]f32 = 1) -> (: i32, : bool)
+test_capsule_vs_mesh_local(p0, p1: [3]f32, rad: f32, handle: Mesh_Handle, scale: [3]f32 = 1) -> (: i32, : bool)
 find_potential_contact_triangles_sphere_vs_mesh_local(pos: [3]f32, rad: f32, handle: Mesh_Handle, scale: [3]f32 = 1, out_triangles: []Triangle_Contact) -> (num_triangles: i32)
 test_sphere_vs_shape(pos: [3]f32, rad: f32, shape: Shape) -> (prim: i32, ok: bool)
+test_capsule_vs_shape(p0, p1: [3]f32, rad: f32, shape: Shape) -> (prim: i32, ok: bool)
 get_shape_aabb(shape: Shape) -> (bb_min, bb_max: [3]f32)
 get_shape_gradient(shape: Shape, query_origin_pos: [3]f32, hit: [3]f32, prim: i32) -> (result: [3]f32)
 ```
@@ -273,7 +282,9 @@ next_sub(it: ^Iter_Subtype($Variant_Union, $Subtype_Union, $Sub)) -> (ok: bool)
 ### geom_bounds.odin
 
 ```odin
-oriented_box_bounds(pos: [3]f32, rad: [3]f32, rot: matrix[3, 3]f32) -> (min, max: [3]f32)
+obb_bounds :: proc{obb_bounds_quat, obb_bounds_mat}
+obb_bounds_quat(pos: [3]f32, extent: [3]f32, rot: quaternion128) -> (min, max: [3]f32)
+obb_bounds_mat(pos: [3]f32, extent: [3]f32, rot: matrix[3, 3]f32) -> (min, max: [3]f32)
 ```
 
 ### geom_closest.odin
@@ -295,10 +306,8 @@ sq_dist_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> f32
 dist_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> f32
 dist_grad_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> (dist: f32, grad: [3]f32)
 dist_box(pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32
-sq_dist_box(pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32
 dist_grad_box(pos: [3]f32, center: [3]f32, rad: [3]f32) -> (dist: f32, grad: [3]f32)
 dist_aabb(pos: [3]f32, min, max: [3]f32) -> f32
-sq_dist_aabb(pos: [3]f32, min, max: [3]f32) -> f32
 dist_grad_aabb(pos: [3]f32, min, max: [3]f32) -> (dist: f32, grad: [3]f32)
 sq_dist_capsule(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32
 dist_capsule(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32
@@ -311,6 +320,8 @@ sq_dist_triangle(pos: [3]f32, tri: [3][3]f32) -> f32
 dist_grad_triangle(pos: [3]f32, tri: [3][3]f32) -> (dist: f32, grad: [3]f32)
 sq_dist_between_segments(a0, a1, b0, b1: [3]f32) -> (dist: f32)
 dist_between_segments(a0, a1, b0, b1: [3]f32) -> (dist: f32)
+dist_obb(pos: [3]f32, center, extent: [3]f32, rot: quaternion128) -> f32 // rot must be normalized.
+dist_grad_obb(pos: [3]f32, center: [3]f32, extent: [3]f32, rot: quaternion128) -> (dist: f32, grad: [3]f32) // rot must be normalized.
 ```
 
 ### geom_overlap.odin
@@ -320,17 +331,21 @@ test_point_vs_aabb(pos: [3]f32, min, max: [3]f32) -> bool
 test_point_vs_aabb_simd_single(pos: #simd[4]f32, min, _max: #simd[4]f32) -> bool
 test_point_vs_sphere(pos: [3]f32, center: [3]f32, rad: f32) -> bool
 test_point_vs_capsule(pos: [3]f32, p0, p1: [3]f32, rad: f32) -> bool
+test_point_vs_obb(pos: [3]f32, center, extent: [3]f32, rot: quaternion128) -> bool
 test_sphere_vs_sphere(pos_a: [3]f32, rad_a: f32, pos_b: [3]f32, rad_b: f32) -> bool
 test_sphere_vs_box(pos: [3]f32, rad: f32, center, extent: [3]f32) -> bool
 test_sphere_vs_aabb(pos: [3]f32, rad: f32, aabb_min, aabb_max: [3]f32) -> bool
 test_sphere_vs_triangle(pos: [3]f32, rad: f32, tri: [3][3]f32) -> bool
+test_sphere_vs_obb(pos: [3]f32, rad: f32, center: [3]f32, extent: [3]f32, rot: quaternion128) -> bool
 test_aabb_vs_aabb(a_min, a_max: [3]f32, b_min, b_max: [3]f32) -> bool
 test_capsule_vs_point(p0, p1: [3]f32, rad: f32, pos: [3]f32) -> bool
 test_capsule_vs_plane(p0, p1: [3]f32, rad: f32, normal: [3]f32, dist: f32) -> bool
 test_capsule_vs_sphere(p0, p1: [3]f32, rad_a: f32, pos: [3]f32, rad_b: f32) -> bool
-test_capsule_vs_capsule(points_a: [2][3]f32, rad_a: f32, points_b: [2][3]f32, rad_b: f32) -> bool
+test_capsule_vs_capsule(a0, a1: [3]f32, a_rad: f32, b0, b1: [3]f32, b_rad: f32) -> bool
 test_capsule_vs_triangle(p0, p1: [3]f32, rad: f32, tri: [3][3]f32) -> bool
 test_capsule_vs_aabb(p0, p1: [3]f32, rad: f32, min, max: [3]f32) -> bool
+test_capsule_vs_box(p0, p1: [3]f32, rad: f32, center, extent: [3]f32) -> bool
+test_capsule_vs_obb(p0, p1: [3]f32, rad: f32, center: [3]f32, extent: [3]f32, rot: quaternion128) -> bool
 ```
 
 ### geom_sweep.odin
@@ -347,8 +362,16 @@ sweep_point_vs_triangle_simd(pos: [3]#simd[LANES]f32, move: [3]#simd[LANES]f32, 
 sweep_point_vs_uncapped_cylinder(pos: [3]f32, move: [3]f32, p0, p1: [3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
 sweep_point_vs_cylinder(pos: [3]f32, move: [3]f32, p0, p1: [3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
 sweep_point_vs_capsule(pos: [3]f32, move: [3]f32, p0, p1: [3]f32, rad: f32, range: f32 = 1) -> (t: f32, ok: bool)
+sweep_point_vs_obb(pos: [3]f32, move: [3]f32, center: [3]f32, extent: [3]f32, rot: quaternion128, range: f32 = 1) -> (t: f32, ok: bool)
 sweep_sphere_vs_aabb(pos: [3]f32, move: [3]f32, rad: f32, aabb_min: [3]f32, aabb_max: [3]f32, range: f32 = 1) -> (t: f32, ok: bool) // Inspired by:
 sweep_sphere_vs_triangle(pos: [3]f32, move: [3]f32, rad: f32, tri: [3][3]f32, range: f32 = 1) -> (t: f32, ok: bool)
+sweep_sphere_vs_obb(pos: [3]f32, move: [3]f32, rad: f32, center: [3]f32, extent: [3]f32, rot: quaternion128, range: f32 = 1) -> (t: f32, ok: bool)
+```
+
+### geom_util.odin
+
+```odin
+quat_inv_fast(q: quaternion128) -> quaternion128 // Assumes it is already normalized
 dot_simd(a, b: [3]#simd[LANES]f32) -> #simd[LANES]f32
 cross_simd(a, b: [3]#simd[LANES]f32) -> [3]#simd[LANES]f32
 length2_simd(a: [3]#simd[LANES]f32) -> #simd[LANES]f32
