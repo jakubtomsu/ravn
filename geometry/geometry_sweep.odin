@@ -236,12 +236,12 @@ sweep_point_vs_triangle_simd :: proc "contextless" (
 sweep_point_vs_uncapped_cylinder :: proc "contextless" (
     pos:    [3]f32,
     move:   [3]f32,
-    points: [2][3]f32,
+    p0, p1: [3]f32,
     rad:    f32,
     range:  f32 = 1,
 ) -> (t: f32, ok: bool) #no_bounds_check {
-    d  := points[1] - points[0]
-    m  := pos - points[0]
+    d  := p1 - p0
+    m  := pos - p0
     dd := linalg.vector_length2(d)
     nd := linalg.vector_dot(move, d)
     md := linalg.vector_dot(m, d)
@@ -277,12 +277,12 @@ sweep_point_vs_uncapped_cylinder :: proc "contextless" (
 sweep_point_vs_cylinder :: proc "contextless" (
     pos:    [3]f32,
     move:   [3]f32,
-    points: [2][3]f32,
+    p0, p1: [3]f32,
     rad:    f32,
     range:  f32 = 1,
 ) -> (t: f32, ok: bool) #no_bounds_check {
-    d  := points[1] - points[0]
-    m  := pos - points[0]
+    d  := p1 - p0
+    m  := pos - p0
     md := linalg.vector_dot(m, d)
     nd := linalg.vector_dot(move, d)
     dd := linalg.vector_length2(d)
@@ -344,16 +344,16 @@ sweep_point_vs_cylinder :: proc "contextless" (
 sweep_point_vs_capsule :: proc "contextless" (
     pos:    [3]f32,
     move:   [3]f32,
-    points: [2][3]f32,
+    p0, p1: [3]f32,
     rad:    f32,
     range:  f32 = 1,
 ) -> (t: f32, ok: bool) #no_bounds_check {
-    d  := points[1] - points[0]
-    m  := pos - points[0]
+    d  := p1 - p0
+    m  := pos - p0
     dd := linalg.vector_length2(d)
 
     if dd < 1e-8 {
-        return sweep_point_vs_sphere(pos, move, points[0], rad, range)
+        return sweep_point_vs_sphere(pos, move, p0, rad, range)
     }
 
     md := linalg.vector_dot(m, d)
@@ -365,7 +365,7 @@ sweep_point_vs_capsule :: proc "contextless" (
     if md <= 0 {
         if mm <= r2 do return 0, true
     } else if md >= dd {
-        if linalg.vector_length2(pos - points[1]) <= r2 do return 0, true
+        if linalg.vector_length2(pos - p1) <= r2 do return 0, true
     } else {
         if c <= 0 do return 0, true
     }
@@ -402,7 +402,7 @@ sweep_point_vs_capsule :: proc "contextless" (
         }
     }
 
-    m1 := pos - points[1]
+    m1 := pos - p1
     mn1 := linalg.vector_dot(m1, move)
     if mn1 < 0 {
         c1 := linalg.vector_length2(m1) - r2
@@ -501,7 +501,7 @@ sweep_sphere_vs_aabb :: proc "contextless" (
                         p1[u] = p0[u]
                         p0[v] = s1 == 0 ? -extent[v] : extent[v]
                         p1[v] = p0[v]
-                        if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, {p0, p1}, rad, best_t); eok {
+                        if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, p0, p1, rad, best_t); eok {
                             best_t = et
                             hit_any = true
                         }
@@ -515,7 +515,7 @@ sweep_sphere_vs_aabb :: proc "contextless" (
                 {extent, { extent.x,  extent.y, -extent.z}},
             }
             for edge in edges {
-                if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, edge, rad, best_t); eok {
+                if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, **edge, rad, best_t); eok {
                     best_t = et
                     hit_any = true
                 }
@@ -620,7 +620,7 @@ sweep_sphere_vs_triangle :: proc "contextless" (
 
         v0 := tri[2]
         for v1 in tri {
-            if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, {v0, v1}, rad, t); e_ok {
+            if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, v0, v1, rad, t); e_ok {
                 t = e_t
                 ok = true
             }
@@ -649,7 +649,7 @@ sweep_sphere_vs_triangle :: proc "contextless" (
                 prev_i := u8((i + 2) % 3)
                 vert_mask |= (1 << prev_i) | (1 << u8(i))
 
-                if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, {v0, v1}, rad, t); e_ok {
+                if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, v0, v1, rad, t); e_ok {
                     t = e_t
                     ok = true
                 }

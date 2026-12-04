@@ -8,22 +8,22 @@ import "core:math/linalg"
 // https://iquilezles.org/articles/triangledistance/
 
 @(require_results)
-get_plane_dist :: proc "contextless" (pos: [3]f32, normal: [3]f32, offset: f32) -> f32 {
+dist_plane:: proc "contextless" (pos: [3]f32, normal: [3]f32, offset: f32) -> f32 {
   return linalg.dot(pos, normal) + offset
 }
 
 @(require_results)
-get_sphere_dist_sq :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> f32 {
+sq_dist_sphere :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> f32 {
     return linalg.length2(pos - center) - rad * rad
 }
 
 @(require_results)
-get_sphere_dist :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> f32 {
+dist_sphere:: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> f32 {
     return linalg.length(pos - center) - rad
 }
 
 @(require_results)
-get_sphere_dist_grad :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> (dist: f32, grad: [3]f32) {
+dist_grad_sphere :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> (dist: f32, grad: [3]f32) {
     rel := pos - center
     dist = linalg.length(rel)
     grad = dist < 1e-6 ? {0, 1, 0} : rel / dist
@@ -31,14 +31,14 @@ get_sphere_dist_grad :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f3
 }
 
 @(require_results)
-get_box_dist :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
+dist_box:: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
     q := linalg.abs(pos - center) - rad
     m := max(q.x, q.y, q.z)
     return linalg.vector_length(linalg.max(q, 0.0)) + min(m, 0.0)
 }
 
 @(require_results)
-get_box_dist_grad :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> (dist: f32, grad: [3]f32) {
+dist_grad_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> (dist: f32, grad: [3]f32) {
     rel := pos - center
     w := linalg.abs(rel) - rad
     g := max(w.x, w.y, w.z)
@@ -57,33 +57,33 @@ get_box_dist_grad :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f3
 }
 
 @(require_results)
-get_capsule_dist_sq :: proc "contextless" (pos: [3]f32, points: [2][3]f32, rad: f32) -> f32 {
-    return get_line_dist_sq(pos, points) - rad * rad
+sq_dist_capsule :: proc "contextless" (pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32 {
+    return sq_dist_segment(pos, p0, p1) - rad * rad
 }
 
 @(require_results)
-get_capsule_dist :: proc "contextless" (pos: [3]f32, points: [2][3]f32, rad: f32) -> f32 {
-    return get_line_dist(pos, points) - rad
+dist_capsule:: proc "contextless" (pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32 {
+    return dist_segment(pos, p0, p1) - rad
 }
 
 @(require_results)
-get_line_dist :: proc "contextless" (pos: [3]f32, points: [2][3]f32) -> f32 {
-    return intrinsics.sqrt(get_line_dist_sq(pos, points))
+dist_segment:: proc "contextless" (pos: [3]f32, p0, p1: [3]f32) -> f32 {
+    return intrinsics.sqrt(sq_dist_segment(pos, p0, p1))
 }
 
 @(require_results)
-get_line_dist_sq :: proc "contextless" (pos: [3]f32, points: [2][3]f32) -> f32 {
-    pa := pos - points[0]
-    ba := points[1] - points[0]
+sq_dist_segment :: proc "contextless" (pos: [3]f32, p0, p1: [3]f32) -> f32 {
+    pa := pos - p0
+    ba := p1 - p0
     h := clamp(linalg.vector_dot(pa, ba) / linalg.vector_length2(ba), 0.0, 1.0)
     return linalg.vector_length2(pa - ba * h)
 }
 
 // Capsule
 @(require_results)
-get_line_dist_grad :: proc "contextless" (pos: [3]f32,  points: [2][3]f32) -> (dist: f32, grad: [3]f32) {
-    pa := pos - points[0]
-    ba := points[1] - points[0]
+dist_grad_segment :: proc "contextless" (pos: [3]f32,  p0, p1: [3]f32) -> (dist: f32, grad: [3]f32) {
+    pa := pos - p0
+    ba := p1 - p0
     h := clamp(linalg.vector_dot(pa, ba) / linalg.vector_length2(ba), 0.0, 1.0)
     q := pa - h * ba
     dist = linalg.vector_length(q)
@@ -92,9 +92,9 @@ get_line_dist_grad :: proc "contextless" (pos: [3]f32,  points: [2][3]f32) -> (d
 }
 
 @(require_results)
-get_cylinder_dist :: proc "contextless" (pos: [3]f32, points: [2][3]f32, rad: f32) -> f32 {
-    ba := points[1] - points[0]
-    pa := pos - points[0]
+dist_cylinder:: proc "contextless" (pos: [3]f32, p0, p1: [3]f32, rad: f32) -> f32 {
+    ba := p1 - p0
+    pa := pos - p0
     len := linalg.length(ba)
 
     axis := len > 1e-7 ? (ba / len) : [3]f32{0, 1, 0}
@@ -111,18 +111,18 @@ get_cylinder_dist :: proc "contextless" (pos: [3]f32, points: [2][3]f32, rad: f3
 }
 
 @(require_results)
-get_triangle_dist :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist: f32) {
-    return intrinsics.sqrt(get_triangle_dist_sq(pos, tri))
+dist_triangle:: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist: f32) {
+    return intrinsics.sqrt(sq_dist_triangle(pos, tri))
 }
 
 @(require_results)
-get_triangle_dist_sq :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> f32 {
+sq_dist_triangle :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> f32 {
     closest, _, _ := get_triangle_closest_point(pos, tri)
     return linalg.length2(pos - closest)
 }
 
 @(require_results)
-get_triangle_dist_grad :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist: f32, grad: [3]f32) {
+dist_grad_triangle :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist: f32, grad: [3]f32) {
     closest, kind, _ := get_triangle_closest_point(pos, tri)
     rel := pos - closest
     dist = linalg.length(rel)
@@ -134,3 +134,15 @@ get_triangle_dist_grad :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (d
     }
     return dist, grad
 }
+
+@(require_results)
+sq_dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist: f32) {
+    _, points := closest_points_between_segments(a0=a0, a1=a1, b0=b0, b1=b1)
+    return linalg.length2(points[0] - points[1])
+}
+
+@(require_results)
+dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist: f32) {
+    return intrinsics.sqrt(sq_dist_between_segments(a0=a0, a1=a1, b0=b0, b1=b1))
+}
+

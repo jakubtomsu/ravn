@@ -53,18 +53,18 @@ _test_sweep_point_vs_triangle :: proc(t: ^testing.T) {
 _test_sweep_point_vs_cylinder :: proc(t: ^testing.T) {
     pts := [2][3]f32{{0, -2, 0}, {0, 2, 0}}
     rad := f32(1.0)
-    _expect_hit(t, 0.4, sweep_point_vs_cylinder({5, 0, 0}, {-10, 0, 0}, pts, rad)) // Barrel hit
-    _expect_hit(t, 0.3, sweep_point_vs_cylinder({0, 5, 0}, {0, -10, 0}, pts, rad)) // Endcap hit
-    _expect_hit(t, 0.0, sweep_point_vs_cylinder({0, 0, 0}, {10, 0, 0}, pts, rad))  // Starts inside
-    _expect_miss(t, sweep_point_vs_cylinder({2, 5, 0}, {0, -10, 0}, pts, rad))     // Parallel miss
+    _expect_hit(t, 0.4, sweep_point_vs_cylinder({5, 0, 0}, {-10, 0, 0}, **pts, rad)) // Barrel hit
+    _expect_hit(t, 0.3, sweep_point_vs_cylinder({0, 5, 0}, {0, -10, 0}, **pts, rad)) // Endcap hit
+    _expect_hit(t, 0.0, sweep_point_vs_cylinder({0, 0, 0}, {10, 0, 0}, **pts, rad))  // Starts inside
+    _expect_miss(t, sweep_point_vs_cylinder({2, 5, 0}, {0, -10, 0}, **pts, rad))     // Parallel miss
 }
 
 @(test)
 _test_sweep_point_vs_capsule :: proc(t: ^testing.T) {
     pts := [2][3]f32{{0, -2, 0}, {0, 2, 0}}
     rad := f32(1.0)
-    _expect_hit(t, 0.2, sweep_point_vs_capsule({0, 5, 0}, {0, -10, 0}, pts, rad))  // Top cap hit: (5 - 3)/10 = 0.2
-    _expect_hit(t, 0.0, sweep_point_vs_capsule({0, 0, 0}, {0, 10, 0}, pts, rad))   // Starts inside
+    _expect_hit(t, 0.2, sweep_point_vs_capsule({0, 5, 0}, {0, -10, 0}, **pts, rad))  // Top cap hit: (5 - 3)/10 = 0.2
+    _expect_hit(t, 0.0, sweep_point_vs_capsule({0, 0, 0}, {0, 10, 0}, **pts, rad))   // Starts inside
 }
 
 
@@ -99,7 +99,7 @@ _test_fuzz_sphere :: proc(t: ^testing.T) {
     Sphere :: struct { center: [3]f32, rad: f32 }
     _fuzz_sweep(t, "sphere",
         proc() -> Sphere { return {_rand_vec3(-2, 2), rand.float32_range(0.25, 2.5)} },
-        proc(p: [3]f32, s: Sphere) -> f32 { return get_sphere_dist(p, s.center, s.rad) },
+        proc(p: [3]f32, s: Sphere) -> f32 { return dist_sphere(p, s.center, s.rad) },
         proc(pos, move: [3]f32, s: Sphere, r: f32) -> (f32, bool) { return sweep_point_vs_sphere(pos, move, s.center, s.rad, r) },
     )
 }
@@ -109,7 +109,7 @@ _test_fuzz_aabb :: proc(t: ^testing.T) {
     Box :: struct { center, ext: [3]f32 }
     _fuzz_sweep(t, "aabb",
         proc() -> Box { return {_rand_vec3(-2, 2), _rand_vec3(0.25, 2.5)} },
-        proc(p: [3]f32, s: Box) -> f32 { return get_box_dist(p, s.center, s.ext) },
+        proc(p: [3]f32, s: Box) -> f32 { return dist_box(p, s.center, s.ext) },
         proc(pos, move: [3]f32, s: Box, r: f32) -> (f32, bool) { return sweep_point_vs_aabb(pos, move, s.center - s.ext, s.center + s.ext, r) },
     )
 }
@@ -119,7 +119,7 @@ _test_fuzz_sphere_vs_aabb :: proc(t: ^testing.T) {
     Swept_Box :: struct { center, ext: [3]f32, rad: f32 }
     _fuzz_sweep(t, "sphere_vs_aabb",
         proc() -> Swept_Box { return {_rand_vec3(-2, 2), _rand_vec3(0.25, 2.0), rand.float32_range(0.1, 1.5)} },
-        proc(p: [3]f32, s: Swept_Box) -> f32 { return get_box_dist(p, s.center, s.ext) - s.rad },
+        proc(p: [3]f32, s: Swept_Box) -> f32 { return dist_box(p, s.center, s.ext) - s.rad },
         proc(pos, move: [3]f32, s: Swept_Box, r: f32) -> (f32, bool) { return sweep_sphere_vs_aabb(pos, move, s.rad, s.center - s.ext, s.center + s.ext, r) },
     )
 }
@@ -128,7 +128,7 @@ _test_fuzz_sphere_vs_aabb :: proc(t: ^testing.T) {
 _test_fuzz_triangle :: proc(t: ^testing.T) {
     _fuzz_sweep(t, "triangle",
         _rand_triangle,
-        proc(p: [3]f32, tri: [3][3]f32) -> f32 { return get_triangle_dist(p, tri) },
+        proc(p: [3]f32, tri: [3][3]f32) -> f32 { return dist_triangle(p, tri) },
         proc(pos, move: [3]f32, tri: [3][3]f32, r: f32) -> (f32, bool) { return sweep_point_vs_triangle(pos, move, tri, r) },
         is_solid = false,
     )
@@ -139,7 +139,7 @@ _test_fuzz_sphere_vs_triangle :: proc(t: ^testing.T) {
     Swept_Tri :: struct { tri: [3][3]f32, rad: f32 }
     _fuzz_sweep(t, "sphere_vs_triangle",
         proc() -> Swept_Tri { return {_rand_triangle(), rand.float32_range(0.1, 1.5)} },
-        proc(p: [3]f32, s: Swept_Tri) -> f32 { return get_triangle_dist(p, s.tri) - s.rad },
+        proc(p: [3]f32, s: Swept_Tri) -> f32 { return dist_triangle(p, s.tri) - s.rad },
         proc(pos, move: [3]f32, s: Swept_Tri, r: f32) -> (f32, bool) { return sweep_sphere_vs_triangle(pos, move, s.rad, s.tri, r) },
     )
 }
@@ -149,8 +149,8 @@ _test_fuzz_capsule :: proc(t: ^testing.T) {
     Capsule :: struct { pts: [2][3]f32, rad: f32 }
     _fuzz_sweep(t, "capsule",
         proc() -> Capsule { return {_rand_segment(0.2, 3.0), rand.float32_range(0.2, 2.0)} },
-        proc(p: [3]f32, s: Capsule) -> f32 { return get_line_dist(p, s.pts) - s.rad },
-        proc(pos, move: [3]f32, s: Capsule, r: f32) -> (f32, bool) { return sweep_point_vs_capsule(pos, move, s.pts, s.rad, r) },
+        proc(p: [3]f32, s: Capsule) -> f32 { return dist_capsule(p, **s.pts, s.rad) },
+        proc(pos, move: [3]f32, s: Capsule, r: f32) -> (f32, bool) { return sweep_point_vs_capsule(pos, move, **s.pts, s.rad, r) },
     )
 }
 
@@ -159,8 +159,8 @@ _test_fuzz_cylinder :: proc(t: ^testing.T) {
     Cylinder :: struct { pts: [2][3]f32, rad: f32 }
     _fuzz_sweep(t, "cylinder",
         proc() -> Cylinder { return {_rand_segment(0.3, 3.0), rand.float32_range(0.2, 2.0)} },
-        proc(p: [3]f32, s: Cylinder) -> f32 { return get_cylinder_dist(p, s.pts, s.rad) },
-        proc(pos, move: [3]f32, s: Cylinder, r: f32) -> (f32, bool) { return sweep_point_vs_cylinder(pos, move, s.pts, s.rad, r) },
+        proc(p: [3]f32, s: Cylinder) -> f32 { return dist_cylinder(p, **s.pts, s.rad) },
+        proc(pos, move: [3]f32, s: Cylinder, r: f32) -> (f32, bool) { return sweep_point_vs_cylinder(pos, move, **s.pts, s.rad, r) },
     )
 }
 
@@ -179,7 +179,7 @@ _fuzz_sweep :: proc(
     SURF_EPS    :: 3e-3
     HIT_EPS     :: 1e-4
     MARCH_STEPS :: 128
-    
+
     rng := rand.create(t.seed)
     context.random_generator = rand.default_random_generator(&rng)
 

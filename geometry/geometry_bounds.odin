@@ -3,7 +3,7 @@ package ravn_geometry
 import "core:math/linalg"
 
 @(require_results)
-get_oriented_box_bounds :: proc "contextless" (
+oriented_box_bounds :: proc "contextless" (
     pos: [3]f32,
     rad: [3]f32,
     rot: matrix[3, 3]f32,

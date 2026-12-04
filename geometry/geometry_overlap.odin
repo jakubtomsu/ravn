@@ -32,8 +32,8 @@ test_point_vs_sphere :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f3
 }
 
 @(require_results)
-test_point_vs_capsule :: proc "contextless" (pos: [3]f32, points: [2][3]f32, rad: f32) -> bool {
-    dist_sq := get_line_dist_sq(pos, points)
+test_point_vs_capsule :: proc "contextless" (pos: [3]f32, p0, p1: [3]f32, rad: f32) -> bool {
+    dist_sq := sq_dist_segment(pos, p0, p1)
     return dist_sq <= rad * rad
 }
 
@@ -60,12 +60,12 @@ test_sphere_vs_aabb :: proc "contextless" (pos: [3]f32, rad: f32, aabb_min, aabb
 
 @(require_results)
 test_sphere_vs_triangle :: proc "contextless" (pos: [3]f32, rad: f32, tri: [3][3]f32) -> bool {
-    dist_sq := get_triangle_dist_sq(pos, tri)
+    dist_sq := sq_dist_triangle(pos, tri)
     return dist_sq <= rad * rad
 }
 
 
-// AABB
+// MARK: AABB
 
 @(require_results)
 test_aabb_vs_aabb :: proc "contextless" (a_min, a_max: [3]f32, b_min, b_max: [3]f32) -> bool {
@@ -75,4 +75,72 @@ test_aabb_vs_aabb :: proc "contextless" (a_min, a_max: [3]f32, b_min, b_max: [3]
             a_min[1] <= b_max[1] &&
             a_max[2] >= b_min[2] &&
             a_min[2] <= b_max[2]
+}
+
+// MARK: Capsule
+
+@(require_results)
+test_capsule_vs_point :: proc "contextless" (p0, p1: [3]f32, rad: f32, pos: [3]f32) -> bool {
+    if linalg.vector_length2(p1 - p0) <= 1e-12 {
+        return test_point_vs_sphere(pos, p0, rad)
+    }
+    return test_point_vs_capsule(pos, p0, p1, rad)
+}
+
+@(require_results)
+test_capsule_vs_plane :: proc "contextless" (p0, p1: [3]f32, rad: f32, normal: [3]f32, dist: f32) -> bool {
+    n_len := linalg.vector_length(normal)
+    if n_len <= 1e-6 {
+        return false
+    }
+    d0 := linalg.vector_dot(p0, normal) - dist
+    d1 := linalg.vector_dot(p1, normal) - dist
+    if (d0 <= 0) != (d1 <= 0) {
+        return true
+    }
+    return min(abs(d0), abs(d1)) <= rad * n_len
+}
+
+@(require_results)
+test_capsule_vs_sphere :: proc "contextless" (p0, p1: [3]f32, rad_a: f32, pos: [3]f32, rad_b: f32) -> bool {
+    dd := linalg.vector_length2(p1 - p0)
+    dist_sq := dd <= 1e-12 ? linalg.vector_length2(pos - p0) : sq_dist_segment(pos, p0, p1)
+    r := rad_a + rad_b
+    return dist_sq <= r * r
+}
+
+@(require_results)
+test_capsule_vs_capsule :: proc "contextless" (
+    points_a: [2][3]f32,
+    rad_a:    f32,
+    points_b: [2][3]f32,
+    rad_b:    f32,
+) -> bool {
+    r := rad_a + rad_b
+    return dist_between_segments(points_a[0], points_a[1], points_b[0], points_b[1]) <= r * r
+}
+
+@(require_results)
+test_capsule_vs_triangle :: proc "contextless" (p0, p1: [3]f32, rad: f32, tri: [3][3]f32) -> bool {
+    ab := tri[1] - tri[0]
+    ac := tri[2] - tri[0]
+    normal := linalg.vector_cross3(ab, ac)
+    if linalg.vector_length2(normal) <= 1e-12 {
+        rad_sq := rad * rad
+        return dist_between_segments(p0, p1, tri[0], tri[1]) <= rad_sq ||
+               dist_between_segments(p0, p1, tri[1], tri[2]) <= rad_sq ||
+               dist_between_segments(p0, p1, tri[2], tri[0]) <= rad_sq
+    }
+
+    _, ok := sweep_sphere_vs_triangle(p0, p1 - p0, rad, tri, 1.0)
+    return ok
+}
+
+@(require_results)
+test_capsule_vs_aabb :: proc "contextless" (p0, p1: [3]f32, rad: f32, min, max: [3]f32) -> bool {
+    if linalg.length2(p1 - p0) < rad*rad {
+        return test_sphere_vs_aabb(p0, rad, min, max)
+    }
+    _, hit := sweep_sphere_vs_aabb(pos = p0, move = p1 - p0, rad=rad, aabb_min=min, aabb_max=max)
+    return hit
 }
