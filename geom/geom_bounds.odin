@@ -1,3 +1,4 @@
+#+vet unused shadowing explicit-allocators style
 package ravn_geom
 
 import "core:math/linalg"

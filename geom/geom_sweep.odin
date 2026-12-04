@@ -1,4 +1,4 @@
-#+vet shadowing
+#+vet unused shadowing explicit-allocators style
 package ravn_geom
 
 import "core:math/linalg"
@@ -671,7 +671,6 @@ sweep_sphere_vs_triangle :: proc "contextless" (
 
     return ok ? t : range, ok
 }
-
 
 
 // MARK: Util

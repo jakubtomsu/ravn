@@ -1,3 +1,4 @@
+#+vet unused shadowing explicit-allocators style
 package ravn_geom
 
 import "core:math/linalg"
@@ -8,19 +9,32 @@ Voronoi_Feature_Kind :: enum u8 {
     Vertex,
 }
 
-closest_point_plane :: proc "contextless" (point: [3]f32, normal: [3]f32, dist: [3]f32) -> [3]f32 {
-    t := linalg.dot(normal, point) - dist
-    return point - t * normal
+@(require_results)
+closest_point_plane :: proc "contextless" (pos: [3]f32, normal: [3]f32, dist: [3]f32) -> [3]f32 {
+    t := linalg.dot(normal, pos) - dist
+    return pos - t * normal
 }
 
-closest_point_aabb :: proc "contextless" (point: [3]f32, min: [3]f32, max: [3]f32) -> [3]f32 {
+@(require_results)
+closest_point_sphere :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -> [3]f32 {
+    dist := linalg.length(pos - center)
+    if dist <= max(1e-8, rad) {
+        return pos
+    }
+    dir := (pos - center) / dist
+    return dir * rad
+}
+
+@(require_results)
+closest_point_aabb :: proc "contextless" (pos: [3]f32, min: [3]f32, max: [3]f32) -> [3]f32 {
     return {
-        clamp(point.x, min.x, max.x),
-        clamp(point.y, min.y, max.y),
-        clamp(point.z, min.z, max.z),
+        clamp(pos.x, min.x, max.x),
+        clamp(pos.y, min.y, max.y),
+        clamp(pos.z, min.z, max.z),
     }
 }
 
+@(require_results)
 closest_point_segment :: proc "contextless" (pos, a, b: [3]f32) -> (point: [3]f32, t: f32) {
     ab := b - a
     t = linalg.dot(pos - a, ab) / linalg.dot(ab, ab)
@@ -30,7 +44,8 @@ closest_point_segment :: proc "contextless" (pos, a, b: [3]f32) -> (point: [3]f3
 }
 
 // Segment a0:a1 vs b0:b1
-closest_points_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (t: [2]f32, points: [2][3]f32) {
+@(require_results)
+closest_points_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (points: [2][3]f32, t: [2]f32) {
     d1 := a1 - a0
     d2 := b1 - b0
     r := a0 - b0
@@ -43,8 +58,7 @@ closest_points_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -
     // Check if both segments degenerate into points
     if a <= EPS && e <= EPS {
         t = 0
-        points = {a0, b0}
-        return t, points
+        return {a0, b0}, t
     }
 
     if a <= EPS {
@@ -83,12 +97,12 @@ closest_points_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -
 
     points[0] = a0 + d1 * t[0]
     points[1] = b0 + d2 * t[1]
-    return t, points
+    return points, t
 }
 
 // Edges: 01, 02, 12
 @(require_results)
-get_triangle_closest_point :: proc "contextless" (
+closest_point_triangle :: proc "contextless" (
     pos:            [3]f32,
     tri:            [3][3]f32,
 ) -> (

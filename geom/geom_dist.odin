@@ -1,3 +1,4 @@
+#+vet unused shadowing explicit-allocators style
 package ravn_geom
 
 import "base:intrinsics"
@@ -7,6 +8,7 @@ import "core:math/linalg"
 // https://iquilezles.org/articles/distfunctions/
 // https://iquilezles.org/articles/triangledistance/
 
+// Assumes normal has length==1.
 @(require_results)
 dist_plane:: proc "contextless" (pos: [3]f32, normal: [3]f32, offset: f32) -> f32 {
   return linalg.dot(pos, normal) + offset
@@ -31,10 +33,15 @@ dist_grad_sphere :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: f32) -
 }
 
 @(require_results)
-dist_box:: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
+dist_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
+    return intrinsics.sqrt(sq_dist_box(pos, center, rad))
+}
+
+@(require_results)
+sq_dist_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -> f32 {
     q := linalg.abs(pos - center) - rad
     m := max(q.x, q.y, q.z)
-    return linalg.vector_length(linalg.max(q, 0.0)) + min(m, 0.0)
+    return linalg.length2(linalg.max(q, 0.0)) + min(m, 0.0)
 }
 
 @(require_results)
@@ -54,6 +61,21 @@ dist_grad_box :: proc "contextless" (pos: [3]f32, center: [3]f32, rad: [3]f32) -
         else if w.z == g { grad.z = rel.z > 0 ? 1 : -1 }
     }
     return dist, grad
+}
+
+@(require_results)
+dist_aabb :: proc "contextless" (pos: [3]f32, min, max: [3]f32) -> f32 {
+    return dist_box(pos, (min + max) * 0.5, (max - min) * 0.5)
+}
+
+@(require_results)
+sq_dist_aabb :: proc "contextless" (pos: [3]f32, min, max: [3]f32) -> f32 {
+    return sq_dist_box(pos, (min + max) * 0.5, (max - min) * 0.5)
+}
+
+@(require_results)
+dist_grad_aabb :: proc "contextless" (pos: [3]f32, min, max: [3]f32) -> (dist: f32, grad: [3]f32) {
+    return dist_grad_box(pos, (min + max) * 0.5, (max - min) * 0.5)
 }
 
 @(require_results)
@@ -79,7 +101,6 @@ sq_dist_segment :: proc "contextless" (pos: [3]f32, p0, p1: [3]f32) -> f32 {
     return linalg.vector_length2(pa - ba * h)
 }
 
-// Capsule
 @(require_results)
 dist_grad_segment :: proc "contextless" (pos: [3]f32,  p0, p1: [3]f32) -> (dist: f32, grad: [3]f32) {
     pa := pos - p0
@@ -117,13 +138,13 @@ dist_triangle:: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist: f32) 
 
 @(require_results)
 sq_dist_triangle :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> f32 {
-    closest, _, _ := get_triangle_closest_point(pos, tri)
+    closest, _, _ := closest_point_triangle(pos, tri)
     return linalg.length2(pos - closest)
 }
 
 @(require_results)
 dist_grad_triangle :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist: f32, grad: [3]f32) {
-    closest, kind, _ := get_triangle_closest_point(pos, tri)
+    closest, kind, _ := closest_point_triangle(pos, tri)
     rel := pos - closest
     dist = linalg.length(rel)
     if kind == .Face {
@@ -137,7 +158,7 @@ dist_grad_triangle :: proc "contextless" (pos: [3]f32, tri: [3][3]f32) -> (dist:
 
 @(require_results)
 sq_dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist: f32) {
-    _, points := closest_points_between_segments(a0=a0, a1=a1, b0=b0, b1=b1)
+    points, _ := closest_points_between_segments(a0=a0, a1=a1, b0=b0, b1=b1)
     return linalg.length2(points[0] - points[1])
 }
 
@@ -145,4 +166,3 @@ sq_dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist
 dist_between_segments :: proc "contextless" (a0, a1, b0, b1: [3]f32) -> (dist: f32) {
     return intrinsics.sqrt(sq_dist_between_segments(a0=a0, a1=a1, b0=b0, b1=b1))
 }
-

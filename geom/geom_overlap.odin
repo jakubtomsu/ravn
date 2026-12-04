@@ -1,3 +1,4 @@
+#+vet unused shadowing explicit-allocators style
 package ravn_geom
 
 import "base:intrinsics"
@@ -76,6 +77,7 @@ test_aabb_vs_aabb :: proc "contextless" (a_min, a_max: [3]f32, b_min, b_max: [3]
             a_max[2] >= b_min[2] &&
             a_min[2] <= b_max[2]
 }
+
 
 // MARK: Capsule
 
