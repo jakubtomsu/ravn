@@ -1,7 +1,7 @@
 #+test
 #+private file
 #+vet unused shadowing explicit-allocators style
-package ravn_geometry
+package ravn_geom
 
 import "core:testing"
 import "core:math/linalg"

@@ -1,5 +1,5 @@
 #+vet shadowing
-package ravn_geometry
+package ravn_geom
 
 import "core:math/linalg"
 import "base:intrinsics"

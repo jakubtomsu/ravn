@@ -1,4 +1,4 @@
-package ravn_geometry
+package ravn_geom
 
 import "base:intrinsics"
 import "core:math/linalg"
