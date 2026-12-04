@@ -31,13 +31,10 @@ sweep_point_vs_shape :: proc(
         return t, 0, ok
 
     case .Oriented_Box:
-        inv := conj(shape.rot)
-        local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
-        local_move := linalg.quaternion128_mul_vector3(inv, move)
         if shape.rad < NO_RAD_EPS {
-            t, ok = geom.sweep_point_vs_aabb(local_pos, local_move, -shape.ext, +shape.ext, range = range)
+            t, ok = geom.sweep_point_vs_obb(pos, move, shape.pos, shape.ext, shape.rot, range = range)
         } else {
-            t, ok = geom.sweep_sphere_vs_aabb(local_pos, local_move, shape.rad, -shape.ext, +shape.ext, range = range)
+            t, ok = geom.sweep_sphere_vs_obb(pos, move, shape.rad, shape.pos, shape.ext, shape.rot, range = range)
         }
         return t, 0, ok
 
@@ -102,10 +99,7 @@ sweep_sphere_vs_shape :: proc(
         return t, 0, ok
 
     case .Oriented_Box:
-        inv := conj(shape.rot)
-        local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
-        local_move := linalg.quaternion128_mul_vector3(inv, move)
-        t, ok = geom.sweep_sphere_vs_aabb(local_pos, local_move, r, -shape.ext, +shape.ext, range = range)
+        t, ok = geom.sweep_sphere_vs_obb(pos, move, r, shape.pos, shape.ext, shape.rot, range = range)
         return t, 0, ok
 
     case .Mesh:
@@ -205,11 +199,8 @@ find_contacts_sphere_vs_shape :: proc(
         dist -= r
 
     case .Oriented_Box:
-        inv := conj(shape.rot)
-        local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
-        dist, grad = geom.dist_grad_box(local_pos, 0, shape.ext)
+        dist, grad = geom.dist_grad_obb(pos, shape.pos, shape.ext, shape.rot)
         dist -= r
-        grad = linalg.quaternion128_mul_vector3(shape.rot, grad)
 
     case .Mesh:
         inv := conj(shape.rot)
@@ -425,9 +416,7 @@ test_sphere_vs_shape :: proc(
         return 0, geom.test_sphere_vs_box(pos, r, shape.pos, shape.ext)
 
     case .Oriented_Box:
-        inv := conj(shape.rot)
-        local_pos := linalg.quaternion128_mul_vector3(inv, pos - shape.pos)
-        return 0, geom.test_sphere_vs_box(local_pos, r, 0, shape.ext)
+        return 0, geom.test_sphere_vs_obb(pos, r, shape.pos, shape.ext, shape.rot)
 
     case .Mesh:
         inv := conj(shape.rot)
@@ -458,7 +447,7 @@ get_shape_aabb :: proc(shape: Shape) -> (bb_min, bb_max: [3]f32) {
 
     case .Oriented_Box:
         mat := linalg.matrix3_from_quaternion_f32(shape.rot)
-        bb_min, bb_max = geom.oriented_box_bounds(shape.pos, shape.ext, mat)
+        bb_min, bb_max = geom.obb_bounds(shape.pos, shape.ext, mat)
         bb_min -= shape.rad
         bb_max += shape.rad
         return bb_min, bb_max
@@ -476,9 +465,9 @@ get_shape_aabb :: proc(shape: Shape) -> (bb_min, bb_max: [3]f32) {
         mid := (mesh.bounds_min + mesh.bounds_max) * 0.5
         ext := (mesh.bounds_max - mesh.bounds_min) * 0.5
 
-        bb_min, bb_max =  geom.oriented_box_bounds(
+        bb_min, bb_max =  geom.obb_bounds_mat(
             pos = shape.pos + mat * (mid * shape.ext),
-            rad = ext * shape.ext,
+            extent = ext * shape.ext,
             rot = mat,
         )
 
@@ -506,10 +495,7 @@ get_shape_gradient :: proc(shape: Shape, query_origin_pos: [3]f32, hit: [3]f32, 
         return result
 
     case .Oriented_Box:
-        inv := conj(shape.rot)
-        local_pos := linalg.quaternion128_mul_vector3(inv, hit - shape.pos)
-        _, result = geom.dist_grad_box(local_pos, 0, shape.ext)
-        result = linalg.quaternion128_mul_vector3(shape.rot, result)
+        _, result = geom.dist_grad_obb(hit, shape.pos, shape.ext, shape.rot)
         return result
 
     case .Mesh:
