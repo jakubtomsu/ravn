@@ -81,7 +81,7 @@ main :: proc() {
         RenderTarget = {
             0 = {
                 BlendEnable = true,
-                RenderTargetWriteMask = u8(d3d11.COLOR_WRITE_ENABLE_ALL),
+                RenderTargetWriteMask = u8(u32(d3d11.COLOR_WRITE_ENABLE_ALL)),
                 SrcBlend = .SRC_ALPHA,
                 DestBlend = .INV_SRC_ALPHA,
                 BlendOp = .ADD,
