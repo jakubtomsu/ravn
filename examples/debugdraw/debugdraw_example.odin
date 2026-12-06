@@ -105,6 +105,9 @@ main :: proc() {
 
             debugdraw.cone({-3, 0, 1}, 0.6)
             debugdraw.cone({-3, 0, 1}, 0.5, col = debugdraw.PURPLE, fill = true)
+
+            debugdraw.hemisphere({3, 0, -1}, 0.6)
+            debugdraw.hemisphere({3, 0, -1}, 0.5, col = debugdraw.GREEN, fill = true)
         }
 
         framebuffer_size := platform.get_window_rect(window).size
