@@ -1346,17 +1346,22 @@ begin_graphics_pass :: proc(name: string, desc: Graphics_Pass_Desc, loc := #call
 
     size: [2]i32
     for col in desc.colors {
+        if col.resource == SWAPCHAIN_HANDLE {
+            size = _state.swapchain_size
+            break
+        }
+
         res := _get_resource(col.resource) or_continue
         base.assert_id(_state.encoder.id, res.kind == .Texture2D)
         size = res.tex_desc.size.xy
         break
     }
 
-    base.assert_id(_state.encoder.id, size.x != 0)
-    base.assert_id(_state.encoder.id, size.y != 0)
+    base.assert_id(_state.encoder.id, size.x > 0)
+    base.assert_id(_state.encoder.id, size.y > 0)
     _state.encoder.graphics_framebuffer_size = size
 
-    set_scissor({0, 0}, _state.graphics_framebuffer_size)
+    set_scissor({0, 0}, _state.encoder.graphics_framebuffer_size)
 }
 
 end_graphics_pass :: proc() {
@@ -1364,7 +1369,7 @@ end_graphics_pass :: proc() {
     assert(_state.in_frame)
     base.assert_id(_state.encoder.id, _state.encoder.mode == .Graphics)
     _end_graphics_pass()
-    base.destroy_debug_id(_state.encoder.id)
+    base.destroy_debug_id(&_state.encoder.id)
     _state.encoder = {}
 }
 
@@ -1682,7 +1687,6 @@ set_scissor :: proc(min: [2]i32, max: [2]i32) {
     assert(_state != nil)
     assert(_state.in_frame)
     assert(_state.encoder.mode == .Graphics)
-    _state.encoder.graphics_pass_desc.colors
     _set_scissor(
         min = {
             clamp(min.x, 0, _state.encoder.graphics_framebuffer_size.x),
