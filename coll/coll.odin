@@ -6,7 +6,6 @@ import "base:runtime"
 import "core:math/linalg"
 import "core:log"
 import "../base"
-import "../geom"
 import "../bvh"
 
 MAX_ARENAS :: #config(COLLISIION_MAX_ARENAS, 64)

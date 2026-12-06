@@ -1,7 +1,6 @@
 #+vet explicit-allocators shadowing
 package ravn_audio
 
-import "core:flags"
 import "core:log"
 import "base:intrinsics"
 import "base:runtime"

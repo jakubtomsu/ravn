@@ -4,7 +4,7 @@ import "core:fmt"
 
 @(deferred_none = End)
 window :: proc(name: cstring, p_open: ^bool = nil, flags: WindowFlags = {}) -> bool {
-    return Begin(name, p_open, flags)    
+    return Begin(name, p_open, flags)
 }
 
 text :: proc(format: string, args: ..any) {
@@ -83,7 +83,7 @@ id_cstr :: proc(str: cstring) {
 
 @(deferred_none = PopID)
 id_str :: proc(str: string) {
-    PushIDStr(transmute(cstring)raw_data(str), transmute(cstring)(uintptr(raw_data(str)) + uintptr(len(str)) - 1))
+    PushIDStr(cast(cstring)raw_data(str), transmute(cstring)(uintptr(raw_data(str)) + uintptr(len(str)) - 1))
 }
 
 @(deferred_none = PopID)
