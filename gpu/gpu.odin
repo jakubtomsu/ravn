@@ -97,6 +97,7 @@ Command_Encoder_State :: struct {
     graphics_pipeline:          Graphics_Pipeline_Handle,
     graphics_pipeline_desc:     Graphics_Pipeline_Desc,
     graphics_index_format:      Index_Format,
+    graphics_framebuffer_size:  [2]i32,
 
     compute_pipeline:           Compute_Pipeline_Handle,
     compute_pipeline_desc:      Compute_Pipeline_Desc,
@@ -1342,7 +1343,20 @@ begin_graphics_pass :: proc(name: string, desc: Graphics_Pass_Desc, loc := #call
         graphics_pipeline_desc = {},
         graphics_pass_desc = desc,
     }
-    set_scissor({0, 0}, _state.swapchain_size)
+
+    size: [2]i32
+    for col in desc.colors {
+        res := _get_resource(col.resource) or_continue
+        base.assert_id(_state.encoder.id, res.kind == .Texture2D)
+        size = res.tex_desc.size.xy
+        break
+    }
+
+    base.assert_id(_state.encoder.id, size.x != 0)
+    base.assert_id(_state.encoder.id, size.y != 0)
+    _state.encoder.graphics_framebuffer_size = size
+
+    set_scissor({0, 0}, _state.graphics_framebuffer_size)
 }
 
 end_graphics_pass :: proc() {
@@ -1350,6 +1364,7 @@ end_graphics_pass :: proc() {
     assert(_state.in_frame)
     base.assert_id(_state.encoder.id, _state.encoder.mode == .Graphics)
     _end_graphics_pass()
+    base.destroy_debug_id(_state.encoder.id)
     _state.encoder = {}
 }
 
@@ -1667,7 +1682,17 @@ set_scissor :: proc(min: [2]i32, max: [2]i32) {
     assert(_state != nil)
     assert(_state.in_frame)
     assert(_state.encoder.mode == .Graphics)
-    _set_scissor(min, max)
+    _state.encoder.graphics_pass_desc.colors
+    _set_scissor(
+        min = {
+            clamp(min.x, 0, _state.encoder.graphics_framebuffer_size.x),
+            clamp(min.y, 0, _state.encoder.graphics_framebuffer_size.y),
+        },
+        max = {
+            clamp(max.x, 0, _state.encoder.graphics_framebuffer_size.x),
+            clamp(max.y, 0, _state.encoder.graphics_framebuffer_size.y),
+        },
+    )
 }
 
 
