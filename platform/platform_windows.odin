@@ -223,17 +223,17 @@ when BACKEND == BACKEND_WINDOWS {
         return ""
     }
 
-    _set_mouse_relative :: proc(window: Window, relative: bool) {
+    _set_mouse_relative :: proc(window: Window, relative: bool) -> bool {
         if relative && is_window_focused(window) {
-            _win32_set_mouse_capture(window, true)
+            return _win32_set_mouse_capture(window, true)
         } else {
-            _win32_set_mouse_capture(window, false)
+            return _win32_set_mouse_capture(window, false)
         }
     }
 
-    _win32_set_mouse_capture :: proc(window: Window, active: bool) {
+    _win32_set_mouse_capture :: proc(window: Window, active: bool) -> bool {
         if active == _state.mouse_capture_active {
-            return
+            return true
         }
 
         if active {
@@ -265,7 +265,7 @@ when BACKEND == BACKEND_WINDOWS {
             rid: windows.RAWINPUTDEVICE = {
                 usUsagePage = 0x01,
                 usUsage = 0x02,
-                dwFlags = windows.RIDEV_NOLEGACY,
+                // dwFlags = windows.RIDEV_NOLEGACY,
                 hwndTarget = nil,
             }
 
@@ -283,10 +283,14 @@ when BACKEND == BACKEND_WINDOWS {
                 hwndTarget = nil,
             }
 
-            windows.RegisterRawInputDevices(&rid, 1, size_of(rid))
+            if !windows.RegisterRawInputDevices(&rid, 1, size_of(rid)) {
+                return false
+            }
 
             _state.mouse_capture_active = false
         }
+
+        return true
     }
 
     _set_cursor_visible :: proc(visible: bool) {
@@ -721,25 +725,27 @@ when BACKEND == BACKEND_WINDOWS {
             })
 
         case windows.WM_MOUSEMOVE:
-            if !_state.mouse_relative {
-                pos := [2]i32{
-                    windows.GET_X_LPARAM(lparam),
-                    windows.GET_Y_LPARAM(lparam),
-                }
+            result = 0
 
-                move := pos - _state.mouse_pos
-
-                if move != {} {
-                    _event_queue_push(Event_Mouse{
-                        pos = pos,
-                        move = move,
-                    })
-                }
-
-                _state.mouse_pos = pos
-
-                result = 0
+            if _state.mouse_relative {
+                break
             }
+
+            pos := [2]i32{
+                windows.GET_X_LPARAM(lparam),
+                windows.GET_Y_LPARAM(lparam),
+            }
+
+            move := pos - _state.mouse_pos
+
+            if move != {} {
+                _event_queue_push(Event_Mouse{
+                    pos = pos,
+                    move = move,
+                })
+            }
+
+            _state.mouse_pos = pos
 
             fallthrough
 
@@ -821,48 +827,6 @@ when BACKEND == BACKEND_WINDOWS {
         return result
     }
 
-    _win32_process_raw_input_message :: proc(raw: ^windows.RAWINPUT) {
-        switch raw.header.dwType {
-        case windows.RIM_TYPEMOUSE:
-            // result = 0
-
-            mouse := raw.data.mouse
-
-            if (mouse.usFlags & windows.MOUSE_MOVE_ABSOLUTE) != 0 {
-                if (mouse.lLastX != 0 && mouse.lLastY != 0) {
-                    unimplemented()
-                }
-            } else { // common case
-                move := [2]i32{
-                    i32(mouse.lLastX),
-                    i32(mouse.lLastY),
-                }
-                _state.mouse_pos += move
-                
-                if move != 0 {
-                    _event_queue_push(Event_Mouse{
-                        pos = _state.mouse_pos,
-                        move = move,
-                    })
-                }
-            }
-
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_1_DOWN) != 0 { _event_queue_push(Event_Button{ button = .Mouse_Left, pressed = true }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_1_UP)   != 0 { _event_queue_push(Event_Button{ button = .Mouse_Left, pressed = false }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_2_DOWN) != 0 { _event_queue_push(Event_Button{ button = .Mouse_Right, pressed = true }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_2_UP)   != 0 { _event_queue_push(Event_Button{ button = .Mouse_Right, pressed = false }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_3_DOWN) != 0 { _event_queue_push(Event_Button{ button = .Mouse_Middle, pressed = true }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_3_UP)   != 0 { _event_queue_push(Event_Button{ button = .Mouse_Middle, pressed = false }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_4_DOWN) != 0 { _event_queue_push(Event_Button{ button = .Mouse_Extra_1, pressed = true }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_4_UP)   != 0 { _event_queue_push(Event_Button{ button = .Mouse_Extra_1, pressed = false }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_5_DOWN) != 0 { _event_queue_push(Event_Button{ button = .Mouse_Extra_2, pressed = true }) }
-            if (mouse.usButtonFlags & windows.RI_MOUSE_BUTTON_5_UP)   != 0 { _event_queue_push(Event_Button{ button = .Mouse_Extra_2, pressed = false }) }
-
-        case:
-            assert(false)
-        }
-    }
-
     _get_window_rect :: proc(window: Window) -> Rect {
         rect: windows.RECT
         if !windows.GetClientRect(window.hwnd, &rect) {
@@ -905,6 +869,36 @@ when BACKEND == BACKEND_WINDOWS {
 
     _win32_NEXTRAWINPUTBLOCK :: proc(ptr: ^windows.RAWINPUT) -> ^windows.RAWINPUT {
         return cast(^windows.RAWINPUT)_win32_RAWINPUT_ALIGN(uintptr(ptr) + uintptr(ptr.header.dwSize))
+    }
+
+    _win32_process_raw_input_message :: proc(raw: ^windows.RAWINPUT) {
+        switch raw.header.dwType {
+        case windows.RIM_TYPEMOUSE:
+
+            mouse := raw.data.mouse
+
+            if (mouse.usFlags & windows.MOUSE_MOVE_ABSOLUTE) != 0 {
+                if (mouse.lLastX != 0 && mouse.lLastY != 0) {
+                    unimplemented()
+                }
+            } else { // common case
+                move := [2]i32{
+                    i32(mouse.lLastX),
+                    i32(mouse.lLastY),
+                }
+                _state.mouse_pos += move
+
+                if move != 0 {
+                    _event_queue_push(Event_Mouse{
+                        pos = _state.mouse_pos,
+                        move = move,
+                    })
+                }
+            }
+
+        case:
+            assert(false)
+        }
     }
 
     _win32_process_raw_input :: proc() {

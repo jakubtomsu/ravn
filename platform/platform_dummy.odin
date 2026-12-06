@@ -28,7 +28,7 @@ when BACKEND == BACKEND_DUMMY {
     @(require_results) _set_gamepad_feedback :: proc(#any_int index: int, output: Gamepad_Feedback) -> bool { dummy() }
 
     @(require_results) _get_user_data_dir :: proc(allocator := context.allocator) -> string { dummy() }
-    _set_mouse_relative :: proc(window: Window, relative: bool) { dummy() }
+    _set_mouse_relative :: proc(window: Window, relative: bool) -> bool { dummy() }
     _set_cursor_visible :: proc(visible: bool) { dummy() }
     @(require_results) _get_main_monitor_rect :: proc() -> Rect { dummy() }
 

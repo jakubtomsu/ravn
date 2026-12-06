@@ -118,7 +118,7 @@ _get_user_data_dir :: proc(allocator := context.allocator) -> string {
     return ""
 }
 
-_set_mouse_relative :: proc(window: Window, relative: bool) {
+_set_mouse_relative :: proc(window: Window, relative: bool) -> bool {
 }
 
 _set_cursor_visible :: proc(visible: bool) {

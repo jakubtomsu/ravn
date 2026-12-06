@@ -135,9 +135,10 @@ when BACKEND == BACKEND_SDL3 {
         return string(sdl3.GetUserFolder(.SAVEDGAMES))
     }
 
-    _set_mouse_relative :: proc(window: Window, relative: bool) {
-        _ = sdl3.SetWindowRelativeMouseMode(window.window, relative)
-        _ = sdl3.SetWindowMouseGrab(window.window, relative)
+    _set_mouse_relative :: proc(window: Window, relative: bool) -> bool {
+        if !sdl3.SetWindowRelativeMouseMode(window.window, relative) do return false
+        if !sdl3.SetWindowMouseGrab(window.window, relative) do return false
+        return true
     }
 
     _set_cursor_visible :: proc(visible: bool) {

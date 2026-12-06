@@ -307,14 +307,18 @@ get_user_data_dir :: proc(allocator := context.allocator) -> string {
     return _get_user_data_dir(allocator)
 }
 
-set_mouse_relative :: proc(window: Window, relative: bool) {
+set_mouse_relative :: proc(window: Window, relative: bool) -> (ok: bool) {
     assert(_state != nil)
     if relative == _state.mouse_relative {
-        return
+        return true
     }
 
-    _state.mouse_relative = relative
-    _set_mouse_relative(window, relative)
+    if _set_mouse_relative(window, relative) {
+        _state.mouse_relative = relative
+        return true
+    }
+
+    return false
 }
 
 register_default_exception_handler :: proc() {
