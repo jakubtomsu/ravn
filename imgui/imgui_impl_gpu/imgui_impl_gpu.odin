@@ -192,7 +192,6 @@ render_draw_data :: proc(data: ^imgui.DrawData) {
     global_vertex_offset := 0
 
     clip_offset := data.DisplayPos
-    clip_scale := data.FramebufferScale
 
     // Render command lists
     for &list in data.CmdLists.Data[:data.CmdLists.Size] {
@@ -203,8 +202,8 @@ render_draw_data :: proc(data: ^imgui.DrawData) {
             }
 
             // Project scissor/clipping rectangles into framebuffer space
-            clip_min := (cmd.ClipRect.xy - clip_offset) * clip_scale
-            clip_max := (cmd.ClipRect.zw - clip_offset) * clip_scale
+            clip_min := cmd.ClipRect.xy - clip_offset
+            clip_max := cmd.ClipRect.zw - clip_offset
             if clip_max.x <= clip_min.x || clip_max.y <= clip_min.y {
                 continue
             }
