@@ -84,6 +84,13 @@ cylinder_line :: proc(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, 
     cylinder((pos0 + pos1) * 0.5, calc_line_mat((pos1 - pos0) * 0.5, rad), col, time, fill)
 }
 
+capsule_line :: proc(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true) {
+    cylinder((pos0 + pos1) * 0.5, calc_line_mat((pos1 - pos0) * 0.5, rad), col, time, fill)
+    dir := linalg.normalize(pos1 - pos0) * rad
+    hemisphere(pos0, calc_line_mat(-dir, rad), col, time, fill)
+    hemisphere(pos1, calc_line_mat(+dir, rad), col, time, fill)
+}
+
 cone_line :: proc(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true) {
     cone((pos0 + pos1) * 0.5, calc_line_mat((pos1 - pos0) * 0.5, rad), col, time, fill)
 }
