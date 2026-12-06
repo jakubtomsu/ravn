@@ -540,7 +540,7 @@ when BACKEND == BACKEND_D3D11 {
                 SrcBlendAlpha           = _d3d11_blend_factor(desc.src_alpha),
                 DestBlendAlpha          = _d3d11_blend_factor(desc.dst_alpha),
                 BlendOpAlpha            = _d3d11_blend_op(desc.op_alpha),
-                RenderTargetWriteMask   = u8(d3d11.COLOR_WRITE_ENABLE_ALL),
+                RenderTargetWriteMask   = u8(transmute(u32)d3d11.COLOR_WRITE_ENABLE_ALL),
             },
         }
     }
