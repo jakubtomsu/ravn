@@ -12,3 +12,25 @@ Queries include:
 - shape sweeps (find interection distance of a shape moving along a vector)
 - shape tests (returns true if anything is overlapping the shape)
 - shape overlaps (returns a slice of all overlapping shapes)
+
+Simplified usage example:
+```odin
+
+coll.init()
+defer coll.shutdown()
+
+main_loop: for {
+    coll.begin_step()
+
+    coll.add_sphere_shape(..., id=..., layer=...)
+    coll.add_mesh_shape(..., id=..., layer=...)
+
+    coll.end_step()
+
+    sw, sw_hit := coll.sweep_point(pos, dir*100)
+    if sw_hit {
+        // use sw.end, sw.shape, ...
+    }
+}
+
+```

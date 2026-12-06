@@ -1,5 +1,5 @@
-#+vet shadowing
-package ravn_geometry
+#+vet unused shadowing explicit-allocators style
+package ravn_geom
 
 import "core:math/linalg"
 import "base:intrinsics"
@@ -10,7 +10,7 @@ import "base:intrinsics"
 // The move+range instead of traditional ray dir allows the procs to work both as ray and line intersection.
 
 LANES :: 8
-BRUTE_FORCE :: #config(GEOMETRY_BRUTE_FORCE, false) // For debugging purposes.
+BRUTE_FORCE :: #config(GEOM_BRUTE_FORCE, false) // For debugging purposes.
 
 // MARK: Point
 
@@ -21,7 +21,7 @@ sweep_point_vs_plane :: proc "contextless" (
     normal: [3]f32,
     dist:   f32,
     range:  f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
+) -> (t: f32, ok: bool) {
     denom := linalg.vector_dot(normal, move)
     t = (dist - linalg.vector_dot(normal, pos)) * (1.0 / denom)
     ok = t >= 0 && t <= range && abs(denom) > 1e-10
@@ -35,7 +35,7 @@ sweep_point_vs_sphere :: proc "contextless" (
     center: [3]f32,
     rad:    f32,
     range:  f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
+) -> (t: f32, ok: bool) {
     m := pos - center
     b := linalg.vector_dot(m, move)
     c := linalg.vector_length2(m) - rad * rad
@@ -64,7 +64,7 @@ sweep_point_vs_sphere_simd :: proc "contextless" (
     center:         [3]#simd[LANES]f32,
     rad:            #simd[LANES]f32,
     range:          #simd[LANES]f32 = 1,
-) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32) #no_bounds_check {
+) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32) {
     m := pos - center
     b := dot_simd(m, move)
     c := length2_simd(m) - rad * rad
@@ -92,7 +92,7 @@ sweep_point_vs_aabb :: proc "contextless" (
     aabb_min:   [3]f32,
     aabb_max:   [3]f32,
     range:      f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
+) -> (t: f32, ok: bool) {
     inv_move := 1.0 / move
 
     t1 := (aabb_min - pos) * inv_move
@@ -113,7 +113,7 @@ sweep_point_vs_aabb_simd_single :: #force_inline proc "contextless" (
     aabb_min:   #simd[4]f32,
     aabb_max:   #simd[4]f32,
     range:      f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
+) -> (t: f32, ok: bool) {
     t1 := (aabb_min - pos) * inv_move
     t2 := (aabb_max - pos) * inv_move
 
@@ -134,7 +134,7 @@ sweep_point_vs_aabb_simd :: proc "contextless" (
     aabb_min:   [3]#simd[LANES]f32,
     aabb_max:   [3]#simd[LANES]f32,
     range:      #simd[LANES]f32 = 1,
-) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32) #no_bounds_check {
+) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32) {
     t1 := (aabb_min - pos) * inv_move
     t2 := (aabb_max - pos) * inv_move
 
@@ -166,7 +166,7 @@ sweep_point_vs_triangle :: proc "contextless" (
     move:       [3]f32,
     tri:        [3][3]f32,
     range:      f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
+) -> (t: f32, ok: bool) {
     ab := tri[1] - tri[0]
     ac := tri[2] - tri[0]
 
@@ -198,7 +198,7 @@ sweep_point_vs_triangle_simd :: proc "contextless" (
     move:       [3]#simd[LANES]f32,
     tri:        [3][3]#simd[LANES]f32,
     range:      #simd[LANES]f32 = 1,
-) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32) #no_bounds_check {
+) -> (t: #simd[LANES]f32, ok: #simd[LANES]u32) {
     ab := tri[1] - tri[0]
     ac := tri[2] - tri[0]
 
@@ -236,12 +236,12 @@ sweep_point_vs_triangle_simd :: proc "contextless" (
 sweep_point_vs_uncapped_cylinder :: proc "contextless" (
     pos:    [3]f32,
     move:   [3]f32,
-    points: [2][3]f32,
+    p0, p1: [3]f32,
     rad:    f32,
     range:  f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
-    d  := points[1] - points[0]
-    m  := pos - points[0]
+) -> (t: f32, ok: bool) {
+    d  := p1 - p0
+    m  := pos - p0
     dd := linalg.vector_length2(d)
     nd := linalg.vector_dot(move, d)
     md := linalg.vector_dot(m, d)
@@ -277,12 +277,12 @@ sweep_point_vs_uncapped_cylinder :: proc "contextless" (
 sweep_point_vs_cylinder :: proc "contextless" (
     pos:    [3]f32,
     move:   [3]f32,
-    points: [2][3]f32,
+    p0, p1: [3]f32,
     rad:    f32,
     range:  f32 = 1,
-) -> (t: f32, ok: bool) #no_bounds_check {
-    d  := points[1] - points[0]
-    m  := pos - points[0]
+) -> (t: f32, ok: bool) {
+    d  := p1 - p0
+    m  := pos - p0
     md := linalg.vector_dot(m, d)
     nd := linalg.vector_dot(move, d)
     dd := linalg.vector_length2(d)
@@ -344,16 +344,16 @@ sweep_point_vs_cylinder :: proc "contextless" (
 sweep_point_vs_capsule :: proc "contextless" (
     pos:    [3]f32,
     move:   [3]f32,
-    points: [2][3]f32,
+    p0, p1: [3]f32,
     rad:    f32,
     range:  f32 = 1,
 ) -> (t: f32, ok: bool) #no_bounds_check {
-    d  := points[1] - points[0]
-    m  := pos - points[0]
+    d  := p1 - p0
+    m  := pos - p0
     dd := linalg.vector_length2(d)
 
     if dd < 1e-8 {
-        return sweep_point_vs_sphere(pos, move, points[0], rad, range)
+        return sweep_point_vs_sphere(pos, move, p0, rad, range)
     }
 
     md := linalg.vector_dot(m, d)
@@ -365,7 +365,7 @@ sweep_point_vs_capsule :: proc "contextless" (
     if md <= 0 {
         if mm <= r2 do return 0, true
     } else if md >= dd {
-        if linalg.vector_length2(pos - points[1]) <= r2 do return 0, true
+        if linalg.vector_length2(pos - p1) <= r2 do return 0, true
     } else {
         if c <= 0 do return 0, true
     }
@@ -402,7 +402,7 @@ sweep_point_vs_capsule :: proc "contextless" (
         }
     }
 
-    m1 := pos - points[1]
+    m1 := pos - p1
     mn1 := linalg.vector_dot(m1, move)
     if mn1 < 0 {
         c1 := linalg.vector_length2(m1) - r2
@@ -419,7 +419,20 @@ sweep_point_vs_capsule :: proc "contextless" (
     return ok ? best_t : range, ok
 }
 
-
+@(require_results)
+sweep_point_vs_obb :: proc "contextless" (
+    pos:    [3]f32,
+    move:   [3]f32,
+    center: [3]f32,
+    extent: [3]f32,
+    rot:    quaternion128,
+    range:  f32 = 1,
+) -> (t: f32, ok: bool) {
+    inv := quat_inv_fast(rot)
+    local_pos := linalg.quaternion128_mul_vector3(inv, pos - center)
+    local_move := linalg.quaternion128_mul_vector3(inv, move)
+    return sweep_point_vs_aabb(local_pos, local_move, -extent, extent, range = range)
+}
 
 // MARK: Sphere
 
@@ -501,7 +514,7 @@ sweep_sphere_vs_aabb :: proc "contextless" (
                         p1[u] = p0[u]
                         p0[v] = s1 == 0 ? -extent[v] : extent[v]
                         p1[v] = p0[v]
-                        if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, {p0, p1}, rad, best_t); eok {
+                        if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, p0, p1, rad, best_t); eok {
                             best_t = et
                             hit_any = true
                         }
@@ -515,7 +528,7 @@ sweep_sphere_vs_aabb :: proc "contextless" (
                 {extent, { extent.x,  extent.y, -extent.z}},
             }
             for edge in edges {
-                if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, edge, rad, best_t); eok {
+                if et, eok := sweep_point_vs_uncapped_cylinder(rpos, move, **edge, rad, best_t); eok {
                     best_t = et
                     hit_any = true
                 }
@@ -620,7 +633,7 @@ sweep_sphere_vs_triangle :: proc "contextless" (
 
         v0 := tri[2]
         for v1 in tri {
-            if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, {v0, v1}, rad, t); e_ok {
+            if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, v0, v1, rad, t); e_ok {
                 t = e_t
                 ok = true
             }
@@ -649,7 +662,7 @@ sweep_sphere_vs_triangle :: proc "contextless" (
                 prev_i := u8((i + 2) % 3)
                 vert_mask |= (1 << prev_i) | (1 << u8(i))
 
-                if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, {v0, v1}, rad, t); e_ok {
+                if e_t, e_ok := #force_inline sweep_point_vs_uncapped_cylinder(pos, move, v0, v1, rad, t); e_ok {
                     t = e_t
                     ok = true
                 }
@@ -673,53 +686,18 @@ sweep_sphere_vs_triangle :: proc "contextless" (
 }
 
 
-
-// MARK: Util
-
-USE_FMA :: intrinsics.has_target_feature("fma")
-
 @(require_results)
-dot_simd :: #force_inline proc "contextless" (a, b: [3]#simd[LANES]f32) -> #simd[LANES]f32 {
-    when USE_FMA {
-        return intrinsics.fused_mul_add(
-            a.x, b.x,
-            intrinsics.fused_mul_add(
-                a.y, b.y,
-                a.z * b.z,
-            ),
-        )
-    } else {
-        ab := a * b
-        return ab.x + ab.y + ab.z
-    }
-}
-
-@(require_results)
-cross_simd :: #force_inline proc "contextless" (a, b: [3]#simd[LANES]f32) -> [3]#simd[LANES]f32 {
-    when USE_FMA {
-        sub := -b.yzx*a.zxy
-        return {
-            intrinsics.fused_mul_add(a.y, b.z, sub.x),
-            intrinsics.fused_mul_add(a.z, b.x, sub.y),
-            intrinsics.fused_mul_add(a.x, b.y, sub.z),
-        }
-    } else {
-	    return a.yzx*b.zxy - b.yzx*a.zxy
-    }
-}
-
-@(require_results)
-length2_simd :: #force_inline proc "contextless" (a: [3]#simd[LANES]f32) -> #simd[LANES]f32 {
-    when USE_FMA {
-        return intrinsics.fused_mul_add(
-            a.x, a.x,
-            intrinsics.fused_mul_add(
-                a.y, a.y,
-                a.z * a.z,
-            ),
-        )
-    } else {
-        aa := a * a
-        return aa.x + aa.y + aa.z
-    }
+sweep_sphere_vs_obb :: proc "contextless" (
+    pos:    [3]f32,
+    move:   [3]f32,
+    rad:    f32,
+    center: [3]f32,
+    extent: [3]f32,
+    rot:    quaternion128,
+    range:  f32 = 1,
+) -> (t: f32, ok: bool) {
+    inv := quat_inv_fast(rot)
+    local_pos := linalg.quaternion128_mul_vector3(inv, pos - center)
+    local_move := linalg.quaternion128_mul_vector3(inv, move)
+    return sweep_sphere_vs_aabb(local_pos, local_move, rad, -extent, extent, range = range)
 }

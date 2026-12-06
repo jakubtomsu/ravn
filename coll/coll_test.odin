@@ -1,7 +1,7 @@
 #+test
 #+private file
 #+vet shadowing explicit-allocators
-package ravn_collision
+package ravn_coll
 
 import "core:math/linalg"
 import "core:math/rand"
@@ -88,14 +88,14 @@ _test_brute_force_parity :: proc(t: ^testing.T) {
 			move := _rand_dir()
 			range := rand.float32_range(0.1, 80.0)
 
-			ignore: bit_set[0..<NUM_LAYERS]
+			layers: bit_set[0..<NUM_LAYERS]
 			for bit_idx in 0..<NUM_LAYERS {
-				if rand.float32() < 0.25 { ignore += {bit_idx} }
+				if rand.float32() > 0.25 { layers += {bit_idx} }
 			}
 
 			// test_sphere
-			bvh_test, bvh_test_ok := test_sphere(pos, rad, ignore, brute_force = false)
-			brute_test, brute_test_ok := test_sphere(pos, rad, ignore, brute_force = true)
+			bvh_test, bvh_test_ok := test_sphere(pos, rad, layers, brute_force = false)
+			brute_test, brute_test_ok := test_sphere(pos, rad, layers, brute_force = true)
 			testing.expectf(t, bvh_test_ok == brute_test_ok, "step %d q %d test_sphere ok mismatch", step_idx, q_idx)
 			if bvh_test_ok {
 				if bvh_test.shape == brute_test.shape {
@@ -108,17 +108,18 @@ _test_brute_force_parity :: proc(t: ^testing.T) {
 			}
 
 			// overlap_sphere
-			bvh_ov, bvh_ov_ok := overlap_sphere(pos, rad, MAX_SHAPES, ignore, context.temp_allocator, brute_force = false)
-			brute_ov, brute_ov_ok := overlap_sphere(pos, rad, MAX_SHAPES, ignore, context.temp_allocator, brute_force = true)
+			bvh_ov, bvh_ov_ok := overlap_sphere(pos, rad, MAX_SHAPES, layers, allocator=context.temp_allocator, brute_force = false)
+			brute_ov, brute_ov_ok := overlap_sphere(pos, rad, MAX_SHAPES, layers, allocator=context.temp_allocator, brute_force = true)
 			testing.expectf(t, bvh_ov_ok == brute_ov_ok, "step %d q %d overlap_sphere ok mismatch", step_idx, q_idx)
-			slice.sort(bvh_ov.shapes)
-			slice.sort(brute_ov.shapes)
+			less :: proc(a, b: Overlap_Shape) -> bool { return a.shape < b.shape }
+			slice.sort_by(bvh_ov.shapes, less)
+			slice.sort_by(brute_ov.shapes, less)
 			testing.expectf(t, slice.equal(bvh_ov.shapes, brute_ov.shapes), "step %d q %d overlap_sphere shapes mismatch", step_idx, q_idx)
 
 			// find_contacts_sphere (asserts rad > 1e-6)
 			if rad > 1e-3 {
-				bvh_ct := find_contacts_sphere(pos, rad, 64, 256, ignore, context.temp_allocator, brute_force = false)
-				brute_ct := find_contacts_sphere(pos, rad, 64, 256, ignore, context.temp_allocator, brute_force = true)
+				bvh_ct := find_contacts_sphere(pos, rad, 64, 256, layers, allocator=context.temp_allocator, brute_force = false)
+				brute_ct := find_contacts_sphere(pos, rad, 64, 256, layers, allocator=context.temp_allocator, brute_force = true)
 				testing.expectf(t, len(bvh_ct) == len(brute_ct), "step %d q %d find_contacts_sphere len mismatch: %d vs %d", step_idx, q_idx, len(bvh_ct), len(brute_ct))
 				if len(bvh_ct) == len(brute_ct) {
 					slice.sort_by(bvh_ct, _contact_less)
@@ -132,16 +133,16 @@ _test_brute_force_parity :: proc(t: ^testing.T) {
 			}
 
 			// sweep_point
-			bvh_pt, bvh_pt_ok := sweep_point(pos, move, range, ignore, brute_force = false)
-			brute_pt, brute_pt_ok := sweep_point(pos, move, range, ignore, brute_force = true)
+			bvh_pt, bvh_pt_ok := sweep_point(pos, move, range, layers, brute_force = false)
+			brute_pt, brute_pt_ok := sweep_point(pos, move, range, layers, brute_force = true)
 			testing.expectf(t, bvh_pt_ok == brute_pt_ok, "step %d q %d sweep_point ok mismatch", step_idx, q_idx)
 			if bvh_pt_ok {
 				testing.expectf(t, abs(bvh_pt.t - brute_pt.t) <= 1e-3, "step %d q %d sweep_point t mismatch: %v vs %v", step_idx, q_idx, bvh_pt.t, brute_pt.t)
 			}
 
 			// sweep_sphere
-			bvh_sp, bvh_sp_ok := sweep_sphere(pos, move, rad, range, ignore, brute_force = false)
-			brute_sp, brute_sp_ok := sweep_sphere(pos, move, rad, range, ignore, brute_force = true)
+			bvh_sp, bvh_sp_ok := sweep_sphere(pos, move, rad, range, layers, brute_force = false)
+			brute_sp, brute_sp_ok := sweep_sphere(pos, move, rad, range, layers, brute_force = true)
 			testing.expectf(t, bvh_sp_ok == brute_sp_ok, "step %d q %d sweep_sphere ok mismatch", step_idx, q_idx)
 			if bvh_sp_ok {
 				testing.expectf(t, abs(bvh_sp.t - brute_sp.t) <= 1e-3, "step %d q %d sweep_sphere t mismatch: %v vs %v", step_idx, q_idx, bvh_sp.t, brute_sp.t)

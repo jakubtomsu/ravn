@@ -1528,7 +1528,7 @@ update_buffer :: proc(handle: Resource_Handle, offset := 0, buffers: ..[]byte, l
 }
 
 // Writes new contents into 2D textures, 2D texture arrays or 3D textures.
-// size==0 means the entire texture.
+// size[i]==0 means whole axis.
 update_texture :: proc(handle: Resource_Handle, data: []byte, size: [3]i32 = 0, offset: [3]i32 = 0) -> bool {
     size := size
 
@@ -1542,9 +1542,10 @@ update_texture :: proc(handle: Resource_Handle, data: []byte, size: [3]i32 = 0, 
     }
 
     base.assert_id(res.id, res.kind == .Texture2D || res.kind == .Texture3D)
-    if size == 0 {
-        base.assert_id(res.id, offset == 0)
-        size = res.tex_desc.size
+    for &x, i in size {
+        if x == 0 {
+            x = res.tex_desc.size[i]
+        }
     }
 
     pixel_bytes := get_texture_format_pixel_size(res.tex_desc.format)
