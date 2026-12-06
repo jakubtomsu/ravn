@@ -38,7 +38,11 @@ _state: ^State
 
 State :: struct {
     state_allocator:    runtime.Allocator,
+    using data:         Data,
+}
 
+// Statically allocated input state which can be saved/restored with a copy.
+Data :: struct {
     mouse_delta:        [2]f32,
     mouse_pos:          [2]f32,
     scroll_delta:       [2]f32,
