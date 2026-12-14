@@ -180,7 +180,7 @@ when BACKEND == BACKEND_SDL3 {
     //
 
     @(require_results)
-    _create_window :: proc(name: string, style: Window_Style, rect: Rect, high_dpi: bool) -> Window {
+    _create_window :: proc(name: string, style: Window_Style, rect: Rect) -> Window {
         flags: sdl3.WindowFlags = {
             .INPUT_FOCUS,
         }

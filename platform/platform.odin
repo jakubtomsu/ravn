@@ -360,7 +360,7 @@ set_cursor_icon :: proc(icon: Cursor_Icon) {
 //
 
 @(require_results)
-create_window :: proc(name: string, style: Window_Style = .Regular, rect: Rect = {}, high_dpi := true) -> Window {
+create_window :: proc(name: string, style: Window_Style = .Regular, rect: Rect = {}) -> Window {
     assert(_state != nil)
     rect := rect
 
@@ -378,7 +378,7 @@ create_window :: proc(name: string, style: Window_Style = .Regular, rect: Rect =
         }
     }
 
-    return _create_window(name, style, rect, high_dpi)
+    return _create_window(name, style, rect)
 }
 
 destroy_window :: proc(window: Window) {

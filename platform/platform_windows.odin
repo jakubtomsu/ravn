@@ -97,6 +97,8 @@ when BACKEND == BACKEND_WINDOWS {
 
     _init :: proc() {
         windows.timeBeginPeriod(1)
+        
+        windows.SetProcessDpiAwarenessContext(windows.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
 
         _state.xinput_valid = {0, 1, 2, 3}
 
@@ -460,13 +462,8 @@ when BACKEND == BACKEND_WINDOWS {
         return window.hwnd
     }
 
-    _create_window :: proc(name: string, style: Window_Style, rect: Rect, high_dpi: bool) -> Window {
+    _create_window :: proc(name: string, style: Window_Style, rect: Rect) -> Window {
         instance := windows.GetModuleHandleW(nil)
-
-        if high_dpi {
-            windows.SetProcessDpiAwarenessContext(windows.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
-            // scaling := f32(GetDpiForSystem()) / 96
-        }
 
         wndclass := windows.WNDCLASSW{
             style = 0,

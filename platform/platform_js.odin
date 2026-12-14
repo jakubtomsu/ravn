@@ -143,7 +143,7 @@ _set_cursor_icon :: proc(icon: Cursor_Icon) {
 //
 
 @(require_results)
-_create_window :: proc(name: string, style: Window_Style = .Regular, full_rect: Rect = {}, high_dpi := false) -> Window {
+_create_window :: proc(name: string, style: Window_Style = .Regular, full_rect: Rect = {}) -> Window {
     unimplemented()()
     return {}
 }

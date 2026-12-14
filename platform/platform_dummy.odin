@@ -43,7 +43,7 @@ when BACKEND == BACKEND_DUMMY {
     // MARK: Window
     //
 
-    @(require_results) _create_window :: proc(name: string, style: Window_Style = .Regular, full_rect: Rect = {}, high_dpi: bool) -> Window { dummy() }
+    @(require_results) _create_window :: proc(name: string, style: Window_Style = .Regular, full_rect: Rect = {}) -> Window { dummy() }
     _destroy_window :: proc(window: Window) { dummy() }
     @(require_results) _get_window_dpi_scale :: proc(window: Window) -> f32 { dummy() }
     _set_window_title :: proc(window: Window, name: string) { dummy() }
