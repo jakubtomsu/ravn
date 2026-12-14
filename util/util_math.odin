@@ -59,17 +59,16 @@ move_towards_scalar :: proc "contextless" (x, target: f32, rate: f32) -> f32 {
 }
 
 @(require_results)
-move_towards_vec :: proc "contextless" (x, target: [$N]$E, rate: f32) -> [N]E {
-    if rate <= 0.00001 {
+move_towards_vec :: proc "contextless" (x, target: [$N]$E, rate: E) -> [N]E where intrinsics.type_is_float(E) {
+    if rate <= 0 {
         return x
     }
-    rel := x - target
-    len_rel := linalg.length(target - x)
-    if len_rel < rate {
+    to_target := target - x
+    dist := linalg.length(to_target)
+    if dist <= rate || dist == 0 {
         return target
-    } else {
-        return x + rate * rel / len_rel
     }
+    return x + (to_target / dist) * rate
 }
 
 @(require_results)
