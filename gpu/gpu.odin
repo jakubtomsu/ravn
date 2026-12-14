@@ -1324,8 +1324,8 @@ _destroy_compute_pipeline_state :: proc(state: ^Compute_Pipeline_State) {
 //
 
 @(deferred_none = end_graphics_pass)
-scope_graphics_pass :: proc(name: string, desc: Graphics_Pass_Desc) -> bool {
-    begin_graphics_pass(name, desc)
+scope_graphics_pass :: proc(name: string, desc: Graphics_Pass_Desc, loc := #caller_location) -> bool {
+    begin_graphics_pass(name, desc, loc = loc)
     return true
 }
 
@@ -1454,8 +1454,8 @@ set_graphics_pipeline :: proc(handle: Graphics_Pipeline_Handle, loc := #caller_l
 }
 
 @(deferred_none = end_compute_pass)
-scope_compute_pass :: proc(name: string) -> bool {
-    begin_compute_pass(name)
+scope_compute_pass :: proc(name: string, loc := #caller_location) -> bool {
+    begin_compute_pass(name, loc=loc)
     return true
 }
 
