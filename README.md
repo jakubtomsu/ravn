@@ -4,9 +4,9 @@
 
 (read as *raven*)
 
-RAVN is a collection of lightweight libraries for game and engine development in [Odin](https://odin-lang.org).
+RAVN is a collection of lightweight libraries for game and engine development in the [Odin](https://odin-lang.org) programming language.
 
-### [Discord Link](https://discord.com/invite/wn5jMMMYe4)
+### [Join Discord Community](https://discord.com/invite/wn5jMMMYe4)
 
 </div>
 
