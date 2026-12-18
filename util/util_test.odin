@@ -1,3 +1,4 @@
+#+test
 package ravn_util
 
 import "core:testing"
