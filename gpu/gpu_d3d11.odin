@@ -40,6 +40,7 @@ when BACKEND == BACKEND_D3D11 {
         render_texture:         ^d3d11.ITexture2D,
         render_texture_view:    ^d3d11.IRenderTargetView,
         info_queue:             ^d3d11.IInfoQueue,
+        allow_tearing:          bool,
 
         prev_graphics_pip:      Graphics_Pipeline_State,
         prev_compute_pip:       Compute_Pipeline_State,
@@ -189,6 +190,15 @@ when BACKEND == BACKEND_D3D11 {
 
         _d3d11_check(id, dxgi_adapter->GetParent(dxgi.IFactory2_UUID, cast(^rawptr)&_state.dxgi_factory)) or_return
 
+        factory5: ^dxgi.IFactory5
+        if _state.dxgi_factory->QueryInterface(dxgi.IFactory5_UUID, cast(^rawptr)&factory5) == 0 {
+            allow_tearing: windows.BOOL
+            if factory5->CheckFeatureSupport(.PRESENT_ALLOW_TEARING, &allow_tearing, size_of(allow_tearing)) == 0 {
+                _state.allow_tearing = bool(allow_tearing)
+            }
+            factory5->Release()
+        }
+
         _d3d11_check(id, dxgi_device->SetMaximumFrameLatency(1)) or_return
 
         if !RELEASE {
@@ -219,7 +229,11 @@ when BACKEND == BACKEND_D3D11 {
     _end_frame :: proc(sync: bool) {
         if _state.has_swapchain {
             assert(_state.swapchain != nil)
-            _state.swapchain->Present(sync ? 1 : 0, {})
+            flags: dxgi.PRESENT
+            if !sync && _state.allow_tearing {
+                flags += {.ALLOW_TEARING}
+            }
+            _d3d11_check({}, _state.swapchain->Present(sync ? 1 : 0, flags))
         }
         _d3d11_messages()
     }
@@ -557,6 +571,11 @@ when BACKEND == BACKEND_D3D11 {
             id = base.create_debug_id("D3D11Swapchain", #location())
         }
 
+        flags: dxgi.SWAP_CHAIN
+        if _state.allow_tearing {
+            flags += {.ALLOW_TEARING}
+        }
+
         if _state.swapchain == nil {
             swapchain_desc := dxgi.SWAP_CHAIN_DESC1{
                 Width  = u32(size.x),
@@ -569,7 +588,7 @@ when BACKEND == BACKEND_D3D11 {
                 Scaling = .STRETCH,
                 SwapEffect = .FLIP_DISCARD,
                 AlphaMode = .UNSPECIFIED,
-                Flags = {},
+                Flags = flags,
             }
 
             _d3d11_check(id, _state.dxgi_factory->CreateSwapChainForHwnd(
@@ -590,7 +609,7 @@ when BACKEND == BACKEND_D3D11 {
                 Width  = u32(size.x),
                 Height = u32(size.y),
                 NewFormat = .UNKNOWN,
-                SwapChainFlags = {},
+                SwapChainFlags = flags,
             )) or_return
         }
 
