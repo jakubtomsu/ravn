@@ -34,7 +34,7 @@ See [Cheatsheet](./CHEATSHEET.md) for quick API overview.
 
 ## Made with RAVN
 
-- [One Hand Drive](https://jakubtomsu.itch.io/ohd) A 1-bit racing game where you use the mouse to control the car
+- [One Hand Drive](https://jakubtomsu.itch.io/ohd): A 1-bit racing game where you use the mouse to control the car
 
 # Getting Started
 
