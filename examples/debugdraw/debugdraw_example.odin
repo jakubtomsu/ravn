@@ -1,5 +1,7 @@
 package ravn_debugdraw_example
 
+import "core:fmt"
+import "base:runtime"
 import "core:log"
 import "core:math"
 import "core:math/linalg"
@@ -10,120 +12,161 @@ import "../../gpu"
 import "../../platform"
 import "../../input"
 
+state: State
+
+State :: struct {
+    ctx:        runtime.Context,
+    init_done:  bool,
+    window:     platform.Window,
+    depthbuf:   gpu.Resource_Handle,
+    time:       f32,
+}
+
 main :: proc() {
-    context.logger = log.create_console_logger()
-    context.assertion_failure_proc = trace.assertion_failure_proc
+    if ODIN_OS != .JS {
+        timer: f32
 
-    platform.init()
-    defer platform.shutdown()
+        prev_tick := time.tick_now()
+        for {
+            curr_tick := time.tick_now()
+            delta64 := time.duration_seconds(time.tick_diff(prev_tick, curr_tick))
+            prev_tick = curr_tick
 
-    window := platform.create_window("RAVN Example")
-
-    gpu.init(window = platform.get_native_window_ptr(window))
-    defer gpu.shutdown()
-
-    depthbuf: gpu.Resource_Handle
-    if !gpu.create_texture_2d(&depthbuf,
-        gpu.make_texture_desc(.Depth_F32, {**platform.get_window_rect(window).size, 1}, flags = {.Render_Texture}),
-    ) {
-
-    }
-
-    debugdraw.init(
-        target_color = gpu.SWAPCHAIN_HANDLE,
-        target_depth = depthbuf,
-        depth_write = true,
-        depth_comparison = .Less_Equal,
-    )
-
-    input.init()
-    defer input.shutdown()
-
-    timer: f32
-
-    prev_tick := time.tick_now()
-    main_loop: for {
-        curr_tick := time.tick_now()
-        delta := f32(time.duration_seconds(time.tick_diff(prev_tick, curr_tick)))
-        prev_tick = curr_tick
-
-        timer += delta
-
-        input.update(delta)
-        for event in platform.poll_window_events(window) {
-            input.apply_event(event)
-            #partial switch ev in event {
-            case platform.Event_Exit:
-                break main_loop
+            if !step(delta64) {
+                break
             }
         }
+    }
+}
 
-        if input.button_pressed(.Escape) {
-            break main_loop
-        }
+shutdown :: proc() {
+    input.shutdown()
+    debugdraw.shutdown()
+    gpu.shutdown()
+    platform.shutdown()
+}
 
-        if input.button_pressed(.Space) {
-            debugdraw.sphere(0, 1, time = 1) // persistent
-        }
+init :: proc() {
+    if state.ctx == {} {
+        state.ctx = runtime.default_context()
+        state.ctx.logger = log.create_console_logger()
+        state.ctx.assertion_failure_proc = trace.assertion_failure_proc
 
-        // Debugdraw demo
-        {
-            debugdraw.grid({0, -0.01, 0}, {2, 0, 0}, {0, 0, 2}, col = {debugdraw.LIGHT_GRAY/2, debugdraw.GRAY/2})
-            // debugdraw.basis(0, 1)
+        platform.init()
+        state.window = platform.create_window("RAVN Example")
+        gpu.init(window = platform.get_native_window_ptr(state.window))
+        input.init()
+    }
 
-            debugdraw.tri(
-                {1, 0, 1} + {-1, 0, -1} * 0.6,
-                {1, 0, 1} + { 0, 0,  1} * 0.6,
-                {1, 0, 1} + { 1, 0,  0} * 0.6,
-            )
+    context = state.ctx
 
-            debugdraw.tri(
-                {1, 0, 1} + {-1, 0, -1} * 0.5,
-                {1, 0, 1} + { 0, 0,  1} * 0.5,
-                {1, 0, 1} + { 1, 0,  0} * 0.5,
-                col = debugdraw.LIGHT_BLUE,
-                fill = true,
-            )
+    if !gpu._state.init_done {
+        return
+    }
 
-            debugdraw.arrow(0, 1, 0.1)
-            debugdraw.arrow(0, {0, 1, 0}, 0.1, debugdraw.RED)
+    if state.depthbuf == {} {
+        gpu.create_texture_2d(&state.depthbuf,
+            gpu.make_texture_desc(.Depth_F32, {**platform.get_window_rect(state.window).size, 1}, flags = {.Render_Texture}),
+        ) or_else panic("depthbuf")
 
-            debugdraw.circle({-1, 0, 1}, 0.6)
-            debugdraw.circle({-1, 0, 1}, 0.5, col = debugdraw.LIGHT_GREEN, fill = true)
+        debugdraw.init(
+            target_color = gpu.SWAPCHAIN_HANDLE,
+            target_depth = state.depthbuf,
+            depth_write = true,
+            depth_comparison = .Less_Equal,
+        )
+    }
 
-            debugdraw.box({-1, 0, -1}, 0.6)
-            debugdraw.box({-1, 0, -1}, 0.5, col = debugdraw.ORANGE, fill = true)
+    state.init_done = true
+}
 
-            debugdraw.sphere({1, 0, -1}, 0.6)
-            debugdraw.sphere({1, 0, -1}, 0.5, col = debugdraw.ORANGE, fill = true)
+@export step :: proc(delta64: f64) -> (keep_going: bool) {
+    if !state.init_done {
+        init()
+        return true
+    }
 
-            debugdraw.hemisphere({3, 0, -1}, 0.6)
-            debugdraw.hemisphere({3, 0, -1}, 0.5, col = debugdraw.RED, fill = true)
+    context = state.ctx
 
-            debugdraw.cylinder({1, 0, -3}, 0.6)
-            debugdraw.cylinder({1, 0, -3}, 0.5, col = debugdraw.YELLOW, fill = true)
+    delta := f32(delta64)
+    state.time += delta
 
-            debugdraw.cone({-3, 0, 1}, 0.6)
-            debugdraw.cone({-3, 0, 1}, 0.5, col = debugdraw.PURPLE, fill = true)
-
-            debugdraw.hemisphere({3, 0, -1}, 0.6)
-            debugdraw.hemisphere({3, 0, -1}, 0.5, col = debugdraw.GREEN, fill = true)
-        }
-
-        framebuffer_size := platform.get_window_rect(window).size
-        gpu.resize_swapchain(platform.get_native_window_ptr(window), framebuffer_size)
-        gpu.resize_texture(&depthbuf, {**framebuffer_size, 1})
-
-        cam_proj :=
-            linalg.matrix4_perspective_f32(math.PI * 0.4, f32(framebuffer_size.x) / f32(framebuffer_size.y), 0.01, 1000.0) *
-            linalg.matrix4_translate_f32({0, 0, -5}) *
-            linalg.matrix4_rotate_f32(0.5, {1, 0, 0}) *
-            linalg.matrix4_rotate_f32(timer * 0.5, {0, 1, 0})
-
-        if gpu.begin_frame() {
-            defer gpu.end_frame(true)
-
-            debugdraw.render_pass(cam_proj, delta, .Clear, 0, .Clear, 1)
+    input.update(delta)
+    for event in platform.poll_window_events(state.window) {
+        input.apply_event(event)
+        #partial switch ev in event {
+        case platform.Event_Exit:
+            return false
         }
     }
+
+    if input.button_pressed(.Escape) {
+        return false
+    }
+
+    if input.button_pressed(.Space) {
+        debugdraw.sphere(0, 1, time = 1) // persistent
+    }
+
+    // Debugdraw demo
+    {
+        debugdraw.grid({0, -0.01, 0}, {2, 0, 0}, {0, 0, 2}, col = {debugdraw.LIGHT_GRAY/2, debugdraw.GRAY/2})
+        // debugdraw.basis(0, 1)
+
+        debugdraw.tri(
+            {1, 0, 1} + {-1, 0, -1} * 0.6,
+            {1, 0, 1} + { 0, 0,  1} * 0.6,
+            {1, 0, 1} + { 1, 0,  0} * 0.6,
+        )
+
+        debugdraw.tri(
+            {1, 0, 1} + {-1, 0, -1} * 0.5,
+            {1, 0, 1} + { 0, 0,  1} * 0.5,
+            {1, 0, 1} + { 1, 0,  0} * 0.5,
+            col = debugdraw.LIGHT_BLUE,
+            fill = true,
+        )
+
+        debugdraw.arrow(0, 1, 0.1)
+        debugdraw.arrow(0, {0, 1, 0}, 0.1, debugdraw.RED)
+
+        debugdraw.circle({-1, 0, 1}, 0.6)
+        debugdraw.circle({-1, 0, 1}, 0.5, col = debugdraw.LIGHT_GREEN, fill = true)
+
+        debugdraw.box({-1, 0, -1}, 0.6)
+        debugdraw.box({-1, 0, -1}, 0.5, col = debugdraw.ORANGE, fill = true)
+
+        debugdraw.sphere({1, 0, -1}, 0.6)
+        debugdraw.sphere({1, 0, -1}, 0.5, col = debugdraw.ORANGE, fill = true)
+
+        debugdraw.hemisphere({3, 0, -1}, 0.6)
+        debugdraw.hemisphere({3, 0, -1}, 0.5, col = debugdraw.RED, fill = true)
+
+        debugdraw.cylinder({1, 0, -3}, 0.6)
+        debugdraw.cylinder({1, 0, -3}, 0.5, col = debugdraw.YELLOW, fill = true)
+
+        debugdraw.cone({-3, 0, 1}, 0.6)
+        debugdraw.cone({-3, 0, 1}, 0.5, col = debugdraw.PURPLE, fill = true)
+
+        debugdraw.hemisphere({3, 0, -1}, 0.6)
+        debugdraw.hemisphere({3, 0, -1}, 0.5, col = debugdraw.GREEN, fill = true)
+    }
+
+    window_size := platform.get_window_rect(state.window).size
+    gpu.resize_swapchain(platform.get_native_window_ptr(state.window), window_size)
+    gpu.resize_texture(&state.depthbuf, {**window_size, 1})
+
+
+    gpu.begin_frame()
+    defer gpu.end_frame(true)
+
+    cam_proj :=
+        linalg.matrix4_perspective_f32(math.PI * 0.4, f32(window_size.x) / f32(window_size.y), 0.01, 1000.0) *
+        linalg.matrix4_translate_f32({0, 0, -5}) *
+        linalg.matrix4_rotate_f32(0.5, {1, 0, 0}) *
+        linalg.matrix4_rotate_f32(state.time * 0.5, {0, 1, 0})
+
+    debugdraw.render_pass(cam_proj, delta, .Clear, 0, .Clear, 1)
+
+    return true
 }
