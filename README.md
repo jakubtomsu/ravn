@@ -4,9 +4,9 @@
 
 (read as *raven*)
 
-RAVN is a collection of lightweight libraries for game and engine development in [Odin](https://odin-lang.org).
+RAVN is a collection of lightweight libraries for game and engine development in the [Odin](https://odin-lang.org) programming language.
 
-### [Discord Link](https://discord.com/invite/wn5jMMMYe4)
+### [Join Discord Community](https://discord.com/invite/wn5jMMMYe4)
 
 </div>
 
@@ -34,7 +34,7 @@ See [Cheatsheet](./CHEATSHEET.md) for quick API overview.
 
 ## Made with RAVN
 
-- [One Hand Drive](https://jakubtomsu.itch.io/ohd) A 1-bit racing game where you use the mouse to control the car
+- [One Hand Drive](https://jakubtomsu.itch.io/ohd): A 1-bit racing game where you use the mouse to control the car
 
 # Getting Started
 
