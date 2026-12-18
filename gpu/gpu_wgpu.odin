@@ -153,7 +153,7 @@ when BACKEND == BACKEND_WGPU {
 
         for feature in required_features {
             if !wgpu.AdapterHasFeature(_state.adapter, feature) {
-                log.errorf("WebGPU adapter doesn't have a required feature:", feature)
+                log.errorf("WebGPU adapter doesn't have a required feature: %v", feature)
                 panic("WebGPU Adapter Feature")
             }
         }
@@ -198,7 +198,7 @@ when BACKEND == BACKEND_WGPU {
 
             log.debugf("WebGPU limits: %v", limits)
 
-            assert(limits.minUniformBufferOffsetAlignment % CONSTANTS_ALIGN >= 0)
+            assert(limits.minUniformBufferOffsetAlignment % CONSTANTS_ALIGN == 0)
 
             _state.init_done = true
 
@@ -736,7 +736,7 @@ when BACKEND == BACKEND_WGPU {
             width       = u32(size.x),
             height      = u32(size.y),
             presentMode = .Fifo,
-            alphaMode   = .Auto,
+            alphaMode   = .Opaque,
         })
 
         if _state.surface == nil {

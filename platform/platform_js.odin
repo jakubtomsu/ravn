@@ -12,12 +12,13 @@ NOTE: frame loop is done by the odin.js repeatedly calling `step`:
 #+vet explicit-allocators shadowing unused
 package ravn_platform
 
-import "../base"
 import "core:sys/wasm/js"
+import "core:log"
 
 #assert(BACKEND == BACKEND_JS)
 
-_CANVAS_ID :: "#ravn-canvas"
+_CANVAS_ID :: "ravn-canvas"
+_CANVAS_SELECTOR :: "#" + _CANVAS_ID
 
 _State :: struct {
     _: u8,
@@ -41,7 +42,7 @@ _init :: proc() {
         }
     }
 
-    _init_js(_CANVAS_ID)
+    _init_js(_CANVAS_SELECTOR)
 }
 
 _shutdown :: proc() {
@@ -55,7 +56,9 @@ _shutdown :: proc() {
     }
 }
 
-
+_js_unimplemented :: proc(loc := #caller_location) {
+    unimplemented(loc = loc)
+}
 
 _register_default_exception_handler :: proc() {
 
@@ -63,12 +66,14 @@ _register_default_exception_handler :: proc() {
 
 @(require_results)
 _clipboard_set :: proc(data: string) -> bool {
-    unimplemented()
+    _js_unimplemented()
+    return false
 }
 
 @(require_results)
 _clipboard_get :: proc(allocator := context.temp_allocator) -> (string, bool) {
-    unimplemented()
+    _js_unimplemented()
+    return "", false
 }
 
 @(require_results)
@@ -114,11 +119,13 @@ _set_gamepad_feedback :: proc(#any_int index: int, output: Gamepad_Feedback) -> 
 
 @(require_results)
 _get_user_data_dir :: proc(allocator := context.allocator) -> string {
-    unimplemented()()
+    _js_unimplemented()
     return ""
 }
 
 _set_mouse_relative :: proc(window: Window, relative: bool) -> bool {
+    _js_unimplemented()
+    return false
 }
 
 _set_cursor_visible :: proc(visible: bool) {
@@ -144,40 +151,39 @@ _set_cursor_icon :: proc(icon: Cursor_Icon) {
 
 @(require_results)
 _create_window :: proc(name: string, style: Window_Style = .Regular, full_rect: Rect = {}) -> Window {
-    unimplemented()()
+    // no-op
     return {}
 }
 
 _destroy_window :: proc(window: Window) {
-    unimplemented()()
+    // no-op
 }
 
 @(require_results)
 _get_window_dpi_scale :: proc(window: Window) -> f32 {
-    // unimplemented()()
-    return 1.0
+    return f32(js.device_pixel_ratio())
 }
 
 _set_window_style :: proc(window: Window, style: Window_Style) {
-    unimplemented()()
+    // no-op
 }
 
 _set_window_title :: proc(window: Window, name: string) {
-
+    _js_unimplemented()
 }
 
 
 _set_window_pos :: proc(window: Window, pos: [2]i32) {
-    unimplemented()()
+    _js_unimplemented()
 }
 
 _set_window_size :: proc(window: Window, size: [2]i32) {
-    unimplemented()()
+    _js_unimplemented()
 }
 
 @(require_results)
 _get_window_rect :: proc(window: Window) -> Rect {
-    rect := js.get_bounding_client_rect("body")
+    rect := js.get_bounding_client_rect(_CANVAS_ID)
     dpi := js.device_pixel_ratio()
     return {
         min = 0,
@@ -189,24 +195,24 @@ _get_window_rect :: proc(window: Window) -> Rect {
 }
 
 _set_mouse_pos_window_relative :: proc(window: Window, pos: [2]i32) {
-    unimplemented()()
+    _js_unimplemented()
 }
 
 @(require_results)
 _is_window_minimized :: proc(window: Window) -> bool {
-    unimplemented()()
+    _js_unimplemented()
     return false
 }
 
 @(require_results)
 _is_window_focused :: proc(window: Window) -> bool {
-    unimplemented()()
+    _js_unimplemented()
     return true
 }
 
 @(require_results)
 _get_native_window_ptr :: proc(window: Window) -> rawptr {
-    return nil
+    return rawptr(uintptr(1))
 }
 
 @(require_results)
@@ -218,7 +224,7 @@ _poll_window_events :: proc(window: Window) -> (ok: bool) {
 @(require_results)
 _file_dialog :: proc(mode: File_Dialog_Mode, default_path: string, patterns: []File_Pattern, title := "") -> (string, bool) {
     // TODO
-    unimplemented()()
+    _js_unimplemented()
     return {}, false
 }
 
@@ -344,7 +350,7 @@ _js_event_callbacks := [js.Event_Kind]_JS_Event_Callback {
         // because the browser decided so (e.g. user pressed Escape),
         // don't return mouse movement.
         if _state.mouse_relative {
-            if !_get_pointer_lock(_CANVAS_ID) {
+            if !_get_pointer_lock(_CANVAS_SELECTOR) {
                 return
             }
         }
@@ -374,9 +380,9 @@ _js_event_callbacks := [js.Event_Kind]_JS_Event_Callback {
         })
 
         if _state.mouse_relative {
-            _set_pointer_lock(_CANVAS_ID, true)
+            _set_pointer_lock(_CANVAS_SELECTOR, true)
         } else {
-            _set_pointer_lock(_CANVAS_ID, false)
+            _set_pointer_lock(_CANVAS_SELECTOR, false)
         }
     },
 

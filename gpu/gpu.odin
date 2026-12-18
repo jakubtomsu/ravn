@@ -609,7 +609,6 @@ shutdown :: proc() {
     _state = nil
 }
 
-// return value of false means skip frame
 begin_frame :: proc() -> (ok: bool) {
     assert(_state != nil)
     assert(_state.init_done)
@@ -625,6 +624,7 @@ begin_frame :: proc() -> (ok: bool) {
 
 end_frame :: proc(sync: bool = true, loc := #caller_location) {
     assert(_state != nil)
+    assert(_state.init_done)
     assert(_state.in_frame)
     assert(_state.encoder.mode == .None)
     if _state.has_swapchain {
@@ -780,6 +780,7 @@ create_bind_layout :: proc(
 ) -> (ok: bool) {
     desc := desc
     assert(_state != nil)
+    assert(_state.init_done)
     log.debugf("Creating bind_group layout '%s'", name)
     id := base.create_debug_id(name, loc)
 
@@ -821,6 +822,7 @@ create_bind_group :: proc(
     loc     := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     log.debugf("Creating bind_group '%s'", name)
     id := base.create_debug_id(name, loc)
 
@@ -862,6 +864,7 @@ create_graphics_pipeline :: proc(
     loc     := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     log.debugf("Creating graphics pipeline '%s'", name)
     id := base.create_debug_id(name, loc)
 
@@ -892,6 +895,7 @@ create_compute_pipeline :: proc(
     loc     := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     log.debugf("Creating compute pipeline '%s'", name)
     id := base.create_debug_id(name, loc)
 
@@ -923,6 +927,7 @@ create_shader :: proc(
     loc     := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     id := base.create_debug_id(name, loc)
 
     base.assert_id(id, kind != .Invalid)
@@ -958,6 +963,7 @@ create_constants :: proc(
     loc     := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     id := base.create_debug_id(name, loc)
 
     base.assert_id(id, size >= 1)
@@ -1019,6 +1025,7 @@ create_texture_2d :: proc(
     loc                 := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     log.debugf("Creating 2D %v texture %q with size %v", desc.format, name, desc.size)
     id := base.create_debug_id(name, loc)
 
@@ -1071,6 +1078,10 @@ create_texture_2d :: proc(
         desc = desc,
         data = data,
     )
+    if !ok {
+        log.error("Failed to create native resource")
+        return false
+    }
 
     base.pool_set(&_state.resources, handle^, state) or_else base.panic_id(id, "Invalid state")
     return true
@@ -1085,6 +1096,7 @@ create_texture_3d :: proc(
     loc                 := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     log.debugf("Creating 3D texture: %s", name)
     id := base.create_debug_id(name, loc)
 
@@ -1122,6 +1134,10 @@ create_texture_3d :: proc(
         desc = desc,
         data = data,
     )
+    if !ok {
+        log.error("Failed to create native resource")
+        return false
+    }
 
     base.pool_set(&_state.resources, handle^, state) or_else base.panic_id(id, "Invalid state")
     return true
@@ -1140,6 +1156,7 @@ create_buffer :: proc(
     loc                 := #caller_location,
 ) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     id := base.create_debug_id(name, loc)
 
     size := size
@@ -1186,6 +1203,10 @@ create_buffer :: proc(
         desc = desc,
         data = data,
     )
+    if !ok {
+        log.error("Failed to create native resource")
+        return false
+    }
 
     base.pool_set(&_state.resources, handle^, state) or_else base.panic_id(id, "Invalid state")
     return true
@@ -1194,6 +1215,7 @@ create_buffer :: proc(
 
 resize_swapchain :: proc(window: rawptr, size: [2]i32) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     assert(!_state.in_frame)
     assert(_state.has_swapchain, "Cannot resize swapchain in headless mode")
     assert(size.x > 0, "Swapchain must be non-zero width")
@@ -1208,6 +1230,7 @@ resize_swapchain :: proc(window: rawptr, size: [2]i32) -> (ok: bool) {
 // Recreates and clears the texture! Use purely as an util for keeping the old handle.
 resize_texture :: proc(handle: ^Resource_Handle, size: [3]i32) -> (ok: bool) {
     assert(_state != nil)
+    assert(_state.init_done)
     assert(!_state.in_frame)
     res, res_ok := _get_resource(handle^)
     if !res_ok {
