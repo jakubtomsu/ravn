@@ -7,23 +7,39 @@
 </head>
 <body style="height:100%;padding:0;margin:0;overflow:hidden">
   <canvas id="ravn-canvas" style="height:100%;width:100%"></canvas>
+
   <script src="odin.js"></script>
   <script src="wgpu.js"></script>
   <script src="ravn_platform.js"></script>
-  __ravn_webaudio
+  <script src="ravn_webaudio.js"></script>
+  <script src="ravn_webgpu.js"></script>
+
   <script>
+
     const intSize = 4;
     console.log("intSize:", intSize);
+
     const mem = new WebAssembly.Memory({initial:__initial_mem_pages, maximum:__max_mem_pages, shared:false});
     const memInterface = new odin.WasmMemoryInterface();
     memInterface.setIntSize(intSize);
     memInterface.setMemory(mem);
+
+    const wgpuInterface = new odin.WebGPUInterface(memInterface);
+    const ravnGPUInterface = new odin.RavnGPUInterface(wgpuInterface);
+
     const imports = {
-      wgpu: new odin.WebGPUInterface(memInterface).getInterface(),
+      wgpu: wgpuInterface.getInterface(),
+      ravn_gpu: ravnGPUInterface.getInterface(),
       ravn_platform: new odin.RavnPlatformInterface(memInterface).getInterface(),
       ravn_audio: new odin.RavnAudioInterface(memInterface).getInterface(),
     };
-    odin.runWasm("main.wasm", null, imports, memInterface, intSize);
+
+    ravnGPUInterface.init().then(function (ok) {
+      if (ok) {
+        odin.runWasm("main.wasm", null, imports, memInterface, intSize);
+      }
+    });
+
   </script>
 </body>
 </html>

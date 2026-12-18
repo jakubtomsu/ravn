@@ -21,7 +21,6 @@ main :: proc() {
         title:      string `usage:"Title string"`,
         debug:      bool `usage:"Build with debug symbols"`,
         release:    bool `usage:"Release build"`,
-        no_audio:   bool `usage:"Disables bundling ravn_webaudio.js"`,
         out:        string `usage:"Output directory path. ./web-build by default.`,
     }
 
@@ -92,17 +91,13 @@ main :: proc() {
     _write_file(fmt.tprintf("%s/odin.js", args.out), #load(ODIN_ROOT + "/core/sys/wasm/js/odin.js"))
     _write_file(fmt.tprintf("%s/wgpu.js", args.out), #load(ODIN_ROOT + "/vendor/wgpu/wgpu.js"))
     _write_file(fmt.tprintf("%s/ravn_platform.js", args.out), #load("../platform/ravn_platform.js"))
-    if !args.no_audio {
-        _write_file(fmt.tprintf("%s/ravn_webaudio.js", args.out), #load("../audio/ravn_webaudio.js"))
-    }
+    _write_file(fmt.tprintf("%s/ravn_webaudio.js", args.out), #load("../audio/ravn_webaudio.js"))
+    _write_file(fmt.tprintf("%s/ravn_webgpu.js", args.out), #load("../gpu/ravn_webgpu.js"))
 
     html := HTML
     html, _ = strings.replace_all(html, "__max_mem_pages", fmt.tprintf("%d", MAX_PAGES))
     html, _ = strings.replace_all(html, "__initial_mem_pages", fmt.tprintf("%d", INITIAL_PAGES))
     html, _ = strings.replace_all(html, "__title", args.title)
-    html, _ = strings.replace_all(html, "__ravn_webaudio", args.no_audio ? "" : "<script src=\"ravn_webaudio.js\"></script>")
-
-
 
     _write_file(fmt.tprintf("%s/index.html", args.out), transmute([]byte)html)
 
