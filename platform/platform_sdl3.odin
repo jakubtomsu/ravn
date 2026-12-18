@@ -183,14 +183,11 @@ when BACKEND == BACKEND_SDL3 {
     _create_window :: proc(name: string, style: Window_Style, rect: Rect) -> Window {
         flags: sdl3.WindowFlags = {
             .INPUT_FOCUS,
+            .HIGH_PIXEL_DENSITY,
         }
 
         if style == .Borderless {
             flags += {.BORDERLESS}
-        }
-
-        if high_dpi {
-            flags += {.HIGH_PIXEL_DENSITY}
         }
 
         name_ptr := strings.clone_to_cstring(name, context.temp_allocator)
