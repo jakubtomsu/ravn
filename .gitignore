@@ -28,3 +28,5 @@ ols.json
 odinfmt.json
 *.odin-doc
 .vscode
+
+web-build/
