@@ -59,10 +59,9 @@ _update :: proc() {
 }
 
 @(export)
-foreign import ravn_audio "ravn_audio"
+foreign import ravn_audio_js "ravn_audio"
 
-@(default_calling_convention="c")
-foreign ravn_audio {
+foreign ravn_audio_js {
     @(link_name = "init")
     _init_js :: proc "contextless" () ---
 
