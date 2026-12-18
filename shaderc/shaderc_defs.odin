@@ -35,11 +35,3 @@ Options :: struct {
 }
 
 Include_Proc :: #type proc (path: string, opts: Options) -> (string, bool)
-
-DEFAULT_OPTIONS :: Options{
-    target = DEFAULT_TARGET,
-    include_proc = file_system_include_proc,
-    include_dirs = {
-        ".",
-    },
-}

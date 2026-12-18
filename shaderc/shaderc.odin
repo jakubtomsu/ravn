@@ -14,6 +14,13 @@ State :: struct {
     allocator:  runtime.Allocator,
 }
 
+DEFAULT_OPTIONS :: Options{
+    target = DEFAULT_TARGET,
+    include_proc = file_system_include_proc,
+    include_dirs = {
+        ".",
+    },
+}
 
 @(require_results)
 init :: proc(state_ptr: ^State = nil, allocator := context.allocator) -> bool {
