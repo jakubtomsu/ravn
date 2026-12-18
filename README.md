@@ -32,16 +32,19 @@ See [Cheatsheet](./CHEATSHEET.md) for quick API overview.
 - [input](input/)
 - [entities](entities/)
 
+## Made with RAVN
+
+- [One Hand Drive](https://jakubtomsu.itch.io/ohd) A 1-bit racing game where you use the mouse to control the car
+
 # Getting Started
 
 Install [Odin](https://github.com/odin-lang/Odin) and make sure it's in your path. Check the [Official Install docs](https://odin-lang.org/docs/install/) for more info. The main RAVN branch should always compile on the latest Odin master branch.
 
 ## Project Setup
-The most straightforward approach is to just clone this repo directly into your project:
+Recommended approach is to clone the RAVN repository into Odin's `shared:` library collection, or if you prefer, right into your project's source tree.
 ```
 git clone git@github.com:jakubtomsu/ravn.git
 ```
-And then add `ravn/` into your `.gitignore` files since it's a nested repo.
 
 ### Dependencies
 If you're on windows, you might not need to do any/most of this setup at all. But a complete setup looks like this:
@@ -57,7 +60,6 @@ git subtree pull --prefix=ravn https://github.com/jakubtomsu/ravn main --squash
 ```
 
 ## Examples
-
 You can run demos from the [examples/](examples) directory with something like the following command:
 ```
 odin run examples\triangle
