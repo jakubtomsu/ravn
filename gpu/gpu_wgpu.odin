@@ -103,24 +103,44 @@ when BACKEND == BACKEND_WGPU {
             }
         }
 
-        log.debug("Requesting WebGPU adapter...")
+        when ODIN_OS == .JS {
+            // In the browser it's better to init the device in javascript with await functionality.
+            // So in that case we just get it here. On native platforms, we can block. This way
+            // the initialization doesn't have to wait for GPU to finish initializing after returning
+            // from gpu.init()
 
-        adapter_options := wgpu.RequestAdapterOptions{
-            compatibleSurface = _state.surface,
+            _state.adapter = _js_get_adapter()
+            _state.device  = _js_get_device()
+
+            if _state.adapter == nil || _state.device == nil {
+                log.errorf("Failed to get WebGPU adapter/device")
+                return false
+            }
+
+            _finish_device_init()
+
+            return true
+        } else {
+
+            log.debug("Requesting WebGPU adapter...")
+
+            adapter_options := wgpu.RequestAdapterOptions{
+                compatibleSurface = _state.surface,
+            }
+
+            if ODIN_OS != .JS {
+                adapter_options.powerPreference = .HighPerformance
+            }
+
+            wgpu.InstanceRequestAdapter(
+                _state.instance,
+                options = &adapter_options,
+                callbackInfo = {
+                    callback = on_adapter,
+                    mode = _WGPU_CALLBACK_MODE,
+                },
+            )
         }
-
-        if ODIN_OS != .JS {
-            adapter_options.powerPreference = .HighPerformance
-        }
-
-        wgpu.InstanceRequestAdapter(
-            _state.instance,
-            options = &adapter_options,
-            callbackInfo = {
-                callback = on_adapter,
-                mode = _WGPU_CALLBACK_MODE,
-            },
-        )
 
         return true
 
@@ -187,23 +207,25 @@ when BACKEND == BACKEND_WGPU {
             }
             _state.device = device
 
-            _state.queue = wgpu.DeviceGetQueue(_state.device)
-
-            limits, limits_status := wgpu.DeviceGetLimits(_state.device)
-            switch limits_status {
-            case .Success:
-            case .Error:
-                panic("Failed to retreive device limits")
-            }
-
-            log.debugf("WebGPU limits: %v", limits)
-
-            assert(limits.minUniformBufferOffsetAlignment % CONSTANTS_ALIGN == 0)
-
-            _state.init_done = true
-
-            log.debug("WebGPU fully initialized")
+            _finish_device_init()
         }
+    }
+
+    _finish_device_init :: proc() {
+        _state.queue = wgpu.DeviceGetQueue(_state.device)
+
+        limits, limits_status := wgpu.DeviceGetLimits(_state.device)
+        switch limits_status {
+        case .Success:
+        case .Error:
+            panic("Failed to retreive device limits")
+        }
+
+        log.debugf("WebGPU limits: %v", limits)
+
+        assert(limits.minUniformBufferOffsetAlignment % CONSTANTS_ALIGN == 0)
+
+        log.debug("WebGPU fully initialized")
     }
 
     _shutdown :: proc() {
