@@ -22,7 +22,7 @@ main :: proc() {
         debug:      bool `usage:"Build with debug symbols"`,
         release:    bool `usage:"Release build"`,
         no_audio:   bool `usage:"Disables bundling ravn_webaudio.js"`,
-        out:        string `usage:"Output directory path. ./web-build by default.`
+        out:        string `usage:"Output directory path. ./web-build by default.`,
     }
 
     args: Args

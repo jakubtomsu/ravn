@@ -1,6 +1,5 @@
 package ravn_debugdraw_example
 
-import "core:fmt"
 import "base:runtime"
 import "core:log"
 import "core:math"
@@ -24,8 +23,6 @@ State :: struct {
 
 main :: proc() {
     if ODIN_OS != .JS {
-        timer: f32
-
         prev_tick := time.tick_now()
         for {
             curr_tick := time.tick_now()

@@ -13,6 +13,7 @@
 *.html
 *.wasm
 *-export
+*-build
 *.out
 
 *.blend
@@ -22,6 +23,7 @@
 
 !data/default.rscn
 !data/default.rscn.bin
+!web_export/index_template.html
 
 imgui.ini
 ols.json
