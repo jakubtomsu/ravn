@@ -6,7 +6,7 @@
 - [base](#base) - 60 procedures
 - [bvh](#bvh) - 20 procedures
 - [coll](#coll) - 49 procedures
-- [debugdraw](#debugdraw) - 33 procedures
+- [debugdraw](#debugdraw) - 34 procedures
 - [entities](#entities) - 20 procedures
 - [geom](#geom) - 68 procedures
 - [gpu](#gpu) - 62 procedures
@@ -154,11 +154,11 @@ create_mesh(arena_handle: Arena_Handle, verts: [][3]f32, triangles: [][3]u16) ->
 destroy_mesh(handle: Mesh_Handle) -> bool
 to_id(val: $T) -> (result: u64)
 from_id($T: typeid, id: u64) -> (result: T)
-add_sphere_shape(pos: [3]f32, rad: f32, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
-add_capsule_shape(p0, p1: [3]f32, rad: f32, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
-add_box_shape(pos: [3]f32, scale: [3]f32, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
-add_oriented_box_shape(pos: [3]f32, scale: [3]f32, rot: quaternion128, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
-add_mesh_shape(handle: Mesh_Handle, pos: [3]f32 = 0, scale: [3]f32 = 1, rot: quaternion128 = 1, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: u64 = 0, loc := #caller_location)
+add_sphere_shape(pos: [3]f32, rad: f32, #any_int layer: u8 = 0, #any_int id: ID = 0, loc := #caller_location)
+add_capsule_shape(p0, p1: [3]f32, rad: f32, #any_int layer: u8 = 0, #any_int id: ID = 0, loc := #caller_location)
+add_box_shape(pos: [3]f32, scale: [3]f32, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: ID = 0, loc := #caller_location)
+add_oriented_box_shape(pos: [3]f32, scale: [3]f32, rot: quaternion128, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: ID = 0, loc := #caller_location)
+add_mesh_shape(handle: Mesh_Handle, pos: [3]f32 = 0, scale: [3]f32 = 1, rot: quaternion128 = 1, rad: f32 = 0.0, #any_int layer: u8 = 0, #any_int id: ID = 0, loc := #caller_location)
 get_shape(shape: i32) -> (: Shape, : bool)
 get_mesh_triangle(handle: Mesh_Handle, #any_int tri_index: int) -> (verts: [3][3]f32, ok: bool)
 ```
@@ -166,20 +166,20 @@ get_mesh_triangle(handle: Mesh_Handle, #any_int tri_index: int) -> (verts: [3][3
 ### coll_query.odin
 
 ```odin
-collide_sphere(pos: [3]f32, vel: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, max_contacts := 8, max_triangles := 32, allocator := context.temp_allocator) -> (new_pos: [3]f32, new_vel: [3]f32, contacts: []Contact) // Immediate-mode discrete collision.
-collide_sphere_swept(pos: [3]f32, vel: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, max_sweeps := 4) -> (new_pos: [3]f32, new_vel: [3]f32) // Immediate-mode continous shape-swept collision
+collide_sphere(pos: [3]f32, vel: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), max_contacts := 8, max_triangles := 32, allocator := context.temp_allocator) -> (new_pos: [3]f32, new_vel: [3]f32, contacts: []Contact) // Immediate-mode discrete collision.
+collide_sphere_swept(pos: [3]f32, vel: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), max_sweeps := 4) -> (new_pos: [3]f32, new_vel: [3]f32) // Immediate-mode continous shape-swept collision
 make_sweep(pos: [3]f32, move: [3]f32, rad: f32 = 0, range: f32 = 1) -> Sweep
-sweep_point(pos: [3]f32, move: [3]f32, range: f32 = 1, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Sweep, ok: bool) // World raycast
-sweep_sphere(pos: [3]f32, move: [3]f32, rad: f32, range: f32 = 1, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Sweep, ok: bool) // World spherecast
+sweep_point(pos: [3]f32, move: [3]f32, range: f32 = 1, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), brute_force := false) -> (result: Sweep, ok: bool) // World raycast
+sweep_sphere(pos: [3]f32, move: [3]f32, rad: f32, range: f32 = 1, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), brute_force := false) -> (result: Sweep, ok: bool) // World spherecast
 eval_sweep(sweep: ^Sweep)
-test_sphere(pos: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Test, ok: bool) // Checks for any collider overlap.
-test_capsule(p0, p1: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Test, ok: bool) // Checks for any collider overlap.
-overlap_sphere(pos: [3]f32, rad: f32, max_overlaps := 16, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, allocator := context.temp_allocator, brute_force := false) -> (result: Overlap, ok: bool) // Returns all overlapping colliders
-overlap_capsule(p0, p1: [3]f32, rad: f32, max_overlaps := 16, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, allocator := context.temp_allocator, brute_force := false) -> (result: Overlap, ok: bool) // Returns all overlapping colliders
-overlap_sphere_buf(pos: [3]f32, rad: f32, shapes: []Overlap_Shape, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Overlap, ok: bool)
-overlap_capsule_buf(p0, p1: [3]f32, rad: f32, shapes: []Overlap_Shape, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, brute_force := false) -> (result: Overlap, ok: bool)
-find_contacts_sphere(pos: [3]f32, rad: f32, max_contacts := 8, max_triangles := 32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, allocator := context.temp_allocator, brute_force := false) -> (result_contacts: []Contact)
-find_contacts_sphere_buf(pos: [3]f32, rad: f32, out_contacts: []Contact, out_triangles: []Triangle_Contact, layers: bit_set[0 ..< NUM_LAYERS], brute_force := false) -> (num_contacts: i32, num_triangles: i32) // Does not filter the contacts.
+test_sphere(pos: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), brute_force := false) -> (result: Test, ok: bool) // Checks for any collider overlap.
+test_capsule(p0, p1: [3]f32, rad: f32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), brute_force := false) -> (result: Test, ok: bool) // Checks for any collider overlap.
+overlap_sphere(pos: [3]f32, rad: f32, max_overlaps := 16, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), allocator := context.temp_allocator, brute_force := false) -> (result: Overlap, ok: bool) // Returns all overlapping colliders
+overlap_capsule(p0, p1: [3]f32, rad: f32, max_overlaps := 16, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), allocator := context.temp_allocator, brute_force := false) -> (result: Overlap, ok: bool) // Returns all overlapping colliders
+overlap_sphere_buf(pos: [3]f32, rad: f32, shapes: []Overlap_Shape, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: u64, brute_force := false) -> (result: Overlap, ok: bool)
+overlap_capsule_buf(p0, p1: [3]f32, rad: f32, shapes: []Overlap_Shape, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: u64, brute_force := false) -> (result: Overlap, ok: bool)
+find_contacts_sphere(pos: [3]f32, rad: f32, max_contacts := 8, max_triangles := 32, layers: bit_set[0 ..< NUM_LAYERS] = ~{}, ignore: ID = max(ID), allocator := context.temp_allocator, brute_force := false) -> (result_contacts: []Contact)
+find_contacts_sphere_buf(pos: [3]f32, rad: f32, out_contacts: []Contact, out_triangles: []Triangle_Contact, layers: bit_set[0 ..< NUM_LAYERS], ignore: u64, brute_force := false) -> (num_contacts: i32, num_triangles: i32) // Does not filter the contacts.
 generate_filtered_sphere_vs_triangle_contacts(pos: [3]f32, rad: f32, out_contacts: []Contact, triangles: []Triangle_Contact) -> (num_contacts: i32) // https://www.codercorner.com/MeshContacts.pdf
 ```
 
@@ -235,6 +235,7 @@ basis(pos: [3]f32, mat: matrix[3, 3]f32 = 1, time: f32 = 0, fill := false)
 aabb(min: [3]f32, max: [3]f32, col := WHITE, time: f32 = 0, fill := false)
 box_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 cylinder_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
+capsule_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 cone_line(pos0: [3]f32, pos1: [3]f32, rad: f32, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 arrow(pos0: [3]f32, pos1: [3]f32, rad: f32 = 0.1, col: [4]u8 = WHITE, time: f32 = 0, fill := true)
 grid(pos: [3]f32 = 0, axis_a: [3]f32 = {1, 0, 0}, axis_b: [3]f32 = {0, 0, 1}, col: [2][4]u8 = {WHITE, LIGHT_GRAY}, segments: [2]i32 = 5, time: f32 = 0)
@@ -385,7 +386,7 @@ length2_simd(a: [3]#simd[LANES]f32) -> #simd[LANES]f32
 make_sampler_desc(filter: bit_set[Filter], bounds: [3]Texture_Bounds = {.Wrap, .Wrap, .Wrap}, mip_min: f32 = 0, mip_max: f32 = 10, mip_bias: f32 = 0, max_aniso: i32 = 1, comparison: Comparison_Op = .Always) -> Sampler_Desc
 init(state: ^State = nil, window: rawptr, allocator := context.allocator) -> bool // window: platform-specific window pointer. You may use platform.get_native_window_ptr(). Use nil for headless rendering.
 shutdown()
-begin_frame() -> (ok: bool) // return value of false means skip frame
+begin_frame() -> (ok: bool)
 end_frame(sync: bool = true, loc := #caller_location)
 make_graphics_pipeline_desc(ps: Shader_Handle, vs: Shader_Handle, color_formats: []Texture_Format, bind_layouts: []Bind_Layout_Handle = {}, vertex_layouts: []Vertex_Layout_Desc = {}, blends: []Blend_Desc = {}, index_format: Index_Format = .Invalid, raster: Raster_Desc = RASTER_DEFAULT, depth: Depth_Desc = DEPTH_NONE) -> (result: Graphics_Pipeline_Desc)
 make_graphics_pipeline_desc_from(base_desc: Graphics_Pipeline_Desc, ps: Maybe(Shader_Handle) = nil, vs: Maybe(Shader_Handle) = nil, color_formats: []Maybe(Texture_Format) = nil, bind_layouts: []Maybe(Bind_Layout_Handle) = nil, vertex_layouts: []Maybe(Vertex_Layout_Desc) = nil, blends: []Maybe(Blend_Desc) = nil, index_format: Maybe(Index_Format) = nil, raster: Maybe(Raster_Desc) = nil, depth: Maybe(Depth_Desc) = nil) -> (result: Graphics_Pipeline_Desc)
@@ -409,14 +410,14 @@ destroy_bind_group(handle: Bind_Group_Handle) -> bool
 destroy_bind_layout(handle: Bind_Layout_Handle) -> bool
 destroy_graphics_pipeline(handle: Graphics_Pipeline_Handle) -> bool
 destroy_compute_pipeline(handle: Compute_Pipeline_Handle) -> bool
-scope_graphics_pass(name: string, desc: Graphics_Pass_Desc) -> bool
+scope_graphics_pass(name: string, desc: Graphics_Pass_Desc, loc := #caller_location) -> bool
 begin_graphics_pass(name: string, desc: Graphics_Pass_Desc, loc := #caller_location)
 end_graphics_pass()
 set_bind_group(#any_int slot: int, handle: Bind_Group_Handle, constants_indices: []u32 = nil) // constants_indices: specify index of which constant to use, per each bound constant buffer.
 set_vertex_buffer(slot: int, handle: Resource_Handle, #any_int offset: int = 0)
 set_index_buffer(handle: Resource_Handle, format: Index_Format, #any_int offset: int = 0)
 set_graphics_pipeline(handle: Graphics_Pipeline_Handle, loc := #caller_location)
-scope_compute_pass(name: string) -> bool
+scope_compute_pass(name: string, loc := #caller_location) -> bool
 begin_compute_pass(name: string, loc := #caller_location)
 end_compute_pass()
 set_compute_pipeline(handle: Compute_Pipeline_Handle)
@@ -568,12 +569,12 @@ clipboard_get(allocator := context.temp_allocator) -> (: string, : bool)
 get_gamepad_state(#any_int index: int) -> (result: Gamepad_State, ok: bool)
 set_gamepad_feedback(#any_int index: int, output: Gamepad_Feedback) -> bool
 get_user_data_dir(allocator := context.allocator) -> string
-set_mouse_relative(window: Window, relative: bool)
+set_mouse_relative(window: Window, relative: bool) -> (ok: bool)
 register_default_exception_handler()
 open_url(url: string)
 set_cursor_visible(visible: bool)
 set_cursor_icon(icon: Cursor_Icon)
-create_window(name: string, style: Window_Style = .Regular, rect: Rect = {}, high_dpi := true) -> Window
+create_window(name: string, style: Window_Style = .Regular, rect: Rect = {}) -> Window
 destroy_window(window: Window)
 set_window_title(window: Window, name: string)
 set_window_style(window: Window, style: Window_Style)
@@ -700,7 +701,7 @@ nlerp(a, b: $T, t: f32) -> T
 nlexp(a, b: $T, rate: f32) -> T
 move_towards :: proc{move_towards_scalar, move_towards_vec, move_towards_quat}
 move_towards_scalar(x, target: f32, rate: f32) -> f32
-move_towards_vec(x, target: [$N]$E, rate: f32) -> [N]E
+move_towards_vec(x, target: [$N]$E, rate: E) -> [N]E
 move_towards_quat(x, target: $Q, rate: f32) -> Q
 fade(alpha: f32) -> [4]f32
 gray(val: f32) -> [4]f32
