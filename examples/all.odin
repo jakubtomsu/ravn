@@ -19,7 +19,6 @@ main :: proc() {
 @(require) import "../util"
 @(require) import "../input"
 @(require) import "../entities"
-@(require) import "../glue"
 @(require) import "../shaderc"
 @(require) import "../imgui"
 @(require) import "../imgui/imgui_impl_gpu"

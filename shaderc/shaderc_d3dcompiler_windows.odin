@@ -114,7 +114,7 @@ D3D_Include_Handler :: struct #all_or_none {
     opts:           Options,
 }
 
-_d3dcompiler_include_open ::  proc "system" (
+_d3dcompiler_include_open ::  proc "com" (
     _this: ^d3d_compiler.ID3DInclude,
     IncludeType: d3d_compiler.INCLUDE_TYPE,
     pFileName: d3d_compiler.LPCSTR,
@@ -147,7 +147,7 @@ _d3dcompiler_include_open ::  proc "system" (
     return windows.S_OK
 }
 
-_d3dcompiler_include_close :: proc "system" (
+_d3dcompiler_include_close :: proc "com" (
     this: ^d3d_compiler.ID3DInclude,
     pData: rawptr,
 ) -> d3d_compiler.HRESULT {

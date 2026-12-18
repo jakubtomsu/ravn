@@ -3,7 +3,7 @@ package ravn_triangle_example
 import "core:log"
 import "core:debug/trace"
 import "core:slice"
-import "../../glue"
+import "../../util"
 import "../../gpu"
 import "../../platform"
 import "../../shaderc"
@@ -33,8 +33,8 @@ main :: proc() {
         return
     }
 
-    vs_bin := shaderc.compile("main.vs.slang", VS, {target = glue.SHADER_TARGET, stage = .Vertex}) or_else panic("VS")
-    ps_bin := shaderc.compile("main.ps.slang", PS, {target = glue.SHADER_TARGET, stage = .Pixel}) or_else panic("PS")
+    vs_bin := shaderc.compile("main.vs.slang", VS, {target = util.SHADER_TARGET, stage = .Vertex}) or_else panic("VS")
+    ps_bin := shaderc.compile("main.ps.slang", PS, {target = util.SHADER_TARGET, stage = .Pixel}) or_else panic("PS")
     ps: gpu.Shader_Handle; gpu.create_shader(&ps, ps_bin, .Pixel) or_else panic("shader")
     vs: gpu.Shader_Handle; gpu.create_shader(&vs, vs_bin, .Vertex) or_else panic("shader")
 

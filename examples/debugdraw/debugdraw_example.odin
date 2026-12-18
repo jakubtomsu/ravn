@@ -15,7 +15,6 @@ state: State
 
 State :: struct {
     ctx:        runtime.Context,
-    init_done:  bool,
     window:     platform.Window,
     depthbuf:   gpu.Resource_Handle,
     time:       f32,
@@ -44,46 +43,38 @@ shutdown :: proc() {
 }
 
 init :: proc() {
-    if state.ctx == {} {
-        state.ctx = runtime.default_context()
-        state.ctx.logger = log.create_console_logger()
-        state.ctx.assertion_failure_proc = trace.assertion_failure_proc
+    context.logger = log.create_console_logger()
+    context.assertion_failure_proc = trace.assertion_failure_proc
 
-        platform.init()
-        state.window = platform.create_window("RAVN Example")
-        gpu.init(window = platform.get_native_window_ptr(state.window))
-        input.init()
-    }
+    platform.init()
+    state.window = platform.create_window("RAVN Example")
+    gpu.init(window = platform.get_native_window_ptr(state.window))
+    input.init()
 
-    context = state.ctx
+    gpu.create_texture_2d(&state.depthbuf,
+        gpu.make_texture_desc(.Depth_F32, {**platform.get_window_rect(state.window).size, 1}, flags = {.Render_Texture}),
+    ) or_else panic("depthbuf")
 
-    if !gpu._state.init_done {
-        return
-    }
+    debugdraw.init(
+        target_color = gpu.SWAPCHAIN_HANDLE,
+        target_depth = state.depthbuf,
+        depth_write = true,
+        depth_comparison = .Less_Equal,
+    )
 
-    if state.depthbuf == {} {
-        gpu.create_texture_2d(&state.depthbuf,
-            gpu.make_texture_desc(.Depth_F32, {**platform.get_window_rect(state.window).size, 1}, flags = {.Render_Texture}),
-        ) or_else panic("depthbuf")
-
-        debugdraw.init(
-            target_color = gpu.SWAPCHAIN_HANDLE,
-            target_depth = state.depthbuf,
-            depth_write = true,
-            depth_comparison = .Less_Equal,
-        )
-    }
-
-    state.init_done = true
+    state.ctx = context
 }
 
 @export step :: proc(delta64: f64) -> (keep_going: bool) {
-    if !state.init_done {
+    if state.ctx == {} {
         init()
-        return true
     }
 
     context = state.ctx
+
+    defer if !keep_going {
+        shutdown()
+    }
 
     delta := f32(delta64)
     state.time += delta

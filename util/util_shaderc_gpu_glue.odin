@@ -1,4 +1,4 @@
-package ravn_glue
+package ravn_util
 
 import "../gpu"
 import "../shaderc"

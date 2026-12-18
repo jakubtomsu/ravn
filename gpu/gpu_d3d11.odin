@@ -207,8 +207,6 @@ when BACKEND == BACKEND_D3D11 {
 
         _d3d11_messages()
 
-        _state.init_done = true
-
         return true
     }
 
