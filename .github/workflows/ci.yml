@@ -36,6 +36,7 @@ jobs:
           odin check examples -define:PLATFORM_BACKEND=SDL3
           odin test examples -all-packages -define:GPU_BACKEND=D3D11 -sanitize:address
           odin test examples -all-packages -define:GPU_BACKEND=WGPU -sanitize:address
+          odin run web_export -- examples/debugdraw -debug
 
   build_linux:
     name: Linux Build and Check
