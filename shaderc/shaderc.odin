@@ -1,4 +1,5 @@
 #+vet explicit-allocators shadowing style
+#+build !js
 package ravn_shaderc
 
 import "core:log"

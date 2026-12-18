@@ -1,4 +1,5 @@
 #+vet shadowing style unused
+#+build !js
 package ravn_shaderc
 
 import "core:strings"
