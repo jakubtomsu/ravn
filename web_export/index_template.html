@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" style="height:100%">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__title</title>
+</head>
+<body style="height:100%;padding:0;margin:0;overflow:hidden">
+  <canvas id="ravn-canvas" style="height:100%;width:100%"></canvas>
+  <script src="odin.js"></script>
+  <script src="wgpu.js"></script>
+  <script src="ravn_platform.js"></script>
+  __ravn_webaudio
+  <script>
+    const intSize = 4;
+    console.log("intSize:", intSize);
+    const mem = new WebAssembly.Memory({initial:__initial_mem_pages, maximum:__max_mem_pages, shared:false});
+    const memInterface = new odin.WasmMemoryInterface();
+    memInterface.setIntSize(intSize);
+    memInterface.setMemory(mem);
+    const imports = {
+      wgpu: new odin.WebGPUInterface(memInterface).getInterface(),
+      ravn_platform: new odin.RavnPlatformInterface(memInterface).getInterface(),
+      ravn_audio: new odin.RavnAudioInterface(memInterface).getInterface(),
+    };
+    odin.runWasm("main.wasm", null, imports, memInterface, intSize);
+  </script>
+</body>
+</html>
