@@ -1,13 +1,33 @@
 package ravn_imgui_util
 
-import ".."
+import "base:runtime"
+import "core:c"
+import imgui ".."
 import "../imgui_impl_platform"
 import "../imgui_impl_gpu"
 import "../../gpu"
 import "../../platform"
 
+_imgui_alloc :: proc "c" (sz: c.size_t, user_data: rawptr) -> rawptr {
+	context = runtime.default_context()
+	ptr, err := runtime.mem_alloc(int(sz))
+	if err != .None {
+		return nil
+	}
+	return raw_data(ptr)
+}
+
+_imgui_free :: proc "c" (ptr: rawptr, user_data: rawptr) {
+	if ptr == nil {
+		return
+	}
+	context = runtime.default_context()
+	mem_free(ptr)
+}
+
 init :: proc(window: platform.Window) {
     imgui.CHECKVERSION()
+	imgui.SetAllocatorFunctions(_imgui_alloc, _imgui_free)
     imgui.CreateContext()
 
     io := imgui.GetIO()

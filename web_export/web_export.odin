@@ -53,8 +53,14 @@ main :: proc() {
         INITIAL_PAGES*PAGE_SIZE,
         MAX_PAGES*PAGE_SIZE,
     )
+
     if args.release && !args.debug {
         linker_flags = fmt.tprintf("%s --gc-sections --strip-all", linker_flags)
+    }
+
+    imgui_lib := "imgui/imgui_js_wasm32.a"
+    if os.exists(imgui_lib) {
+        linker_flags = fmt.tprintf("%s %s", linker_flags, imgui_lib)
     }
 
     command := make([dynamic]string, context.temp_allocator)
@@ -62,6 +68,7 @@ main :: proc() {
         ODIN_EXE, "build", args.path,
         "-target:js_wasm32",
         "-o:size",
+        "-show-system-calls",
         fmt.tprintf("-out:%s/main.wasm", args.out),
         fmt.tprintf("-extra-linker-flags:\"%s\"", linker_flags),
     )

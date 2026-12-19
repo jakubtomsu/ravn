@@ -46,13 +46,10 @@ main :: proc() {
 init :: proc() {
     context.logger = log.create_console_logger()
     context.assertion_failure_proc = trace.assertion_failure_proc
-
     state.ctx = context
 
     platform.init()
-
     state.window = platform.create_window("RAVN Triangle Example")
-
     gpu.init(window = platform.get_native_window_ptr(state.window))
 
     fs := vfs.make(context.temp_allocator)

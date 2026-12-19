@@ -35,8 +35,7 @@ when ODIN_OS == .Windows {
 	}
 } else when ODIN_OS == .JS {
 	when ODIN_ARCH == .wasm32 {
-		@export
-		foreign import imguilib "imgui_js_wasm32.a"
+		foreign import imguilib "imgui_js_wasm32.o"
 	}
 } else {
     #panic("ImGui is not supported on this OS")
@@ -1074,12 +1073,12 @@ Wchar32 :: u32
 Wchar16 :: u16
 Wchar :: Wchar16
 SelectionUserData :: i64
-InputTextCallback :: #type proc(data: ^InputTextCallbackData) -> i32
-SizeCallback :: #type proc(data: ^SizeCallbackData)
-MemAllocFunc :: #type proc(sz: uint, user_data: rawptr) -> rawptr
-MemFreeFunc :: #type proc(ptr: rawptr, user_data: rawptr)
+InputTextCallback :: #type proc "c" (data: ^InputTextCallbackData) -> i32
+SizeCallback :: #type proc "c" (data: ^SizeCallbackData)
+MemAllocFunc :: #type proc "c" (sz: uint, user_data: rawptr) -> rawptr
+MemFreeFunc :: #type proc "c" (ptr: rawptr, user_data: rawptr)
 TextureID :: u64
-DrawCallback :: #type proc(parent_list: ^DrawList, cmd: ^DrawCmd)
+DrawCallback :: #type proc "c" (parent_list: ^DrawList, cmd: ^DrawCmd)
 FontAtlasRectId :: i32
 FontAtlasCustomRect :: FontAtlasRect
 

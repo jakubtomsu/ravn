@@ -15,6 +15,7 @@
 *-export
 *-build
 *.out
+*.o
 *.a
 
 *.blend

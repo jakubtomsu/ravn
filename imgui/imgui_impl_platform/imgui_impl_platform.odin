@@ -82,7 +82,7 @@ new_frame :: proc() {
 
     curr_tick := time.tick_now()
     delta := f32(time.duration_seconds(time.tick_diff(state.prev_tick, curr_tick)))
-    io.DeltaTime = state.prev_tick._nsec > 0 ? delta : 0
+    io.DeltaTime = max(0.001, state.prev_tick._nsec > 0 ? delta : 0.0)
     state.prev_tick = curr_tick
 
     update_mouse_cursor()

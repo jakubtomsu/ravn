@@ -11,18 +11,13 @@ where clang++ >nul 2>&1 || (
     exit /b 1
 )
 
-where llvm-ar >nul 2>&1 || (
-    echo Error: llvm-ar not found in PATH. Install LLVM for Windows.
-    exit /b 1
-)
-
 where odin.exe >nul 2>&1 || (
     echo Error: odin.exe not found in PATH.
     exit /b 1
 )
 
 
-echo "Building native lib..."
+echo Building native lib...
 
 cl /c /Od /Zi /MTd /Iimgui /DIMGUI_DISABLE_OBSOLETE_FUNCTIONS ^
     imgui_unity_build.cpp dear_bindings/dcimgui.cpp dear_bindings/dcimgui_internal.cpp
@@ -32,7 +27,7 @@ del imgui_unity_build.obj
 del dcimgui.obj
 del dcimgui_internal.obj
 
-echo "Building WASM lib..."
+echo Building WASM lib...
 
 for /f "delims=" %%i in ('odin.exe root') do set "ODIN_DIR=%%i"
 
@@ -42,14 +37,20 @@ if not exist "%LIBC_SHIM_INC%\stdio.h" (
     exit /b 1
 )
 
+set "WASM_LD=%ODIN_DIR%bin\wasm-ld.exe"
+if not exist "%WASM_LD%" (
+    echo Error: Could not find wasm-ld.exe at "%WASM_LD%".
+    exit /b 1
+)
+
 set "CXXFLAGS=--target=wasm32 -O2 -ffreestanding -nostdlibinc -fno-exceptions -fno-rtti -fno-threadsafe-statics -isystem "%LIBC_SHIM_INC%" -Iimgui -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS -DIMGUI_DISABLE_FILE_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_ALLOCATORS -include imgui_wasm_shim.h"
 
 clang++ %CXXFLAGS% -c imgui_unity_build.cpp -o imgui_unity_build.o || exit /b 1
 clang++ %CXXFLAGS% -c dear_bindings/dcimgui.cpp -o dcimgui.o || exit /b 1
 clang++ %CXXFLAGS% -c dear_bindings/dcimgui_internal.cpp -o dcimgui_internal.o || exit /b 1
 
-if exist imgui_js_wasm32.a del imgui_js_wasm32.a
-llvm-ar rcs imgui_js_wasm32.a imgui_unity_build.o dcimgui.o dcimgui_internal.o || exit /b 1
+if exist imgui_js_wasm32.o del imgui_js_wasm32.o
+"%WASM_LD%" -r imgui_unity_build.o dcimgui.o dcimgui_internal.o -o imgui_js_wasm32.o || exit /b 1
 
-del imgui_unity_build.o dcimgui.o dcimgui_internal.o
-echo Built imgui_js_wasm32.a successfully.
+@REM del imgui_unity_build.o dcimgui.o dcimgui_internal.o
+echo Built imgui_js_wasm32.o successfully.

@@ -107,6 +107,7 @@
           return;
         }
         const mod = await window.__wasmModule;
+        // console.table(WebAssembly.Module.imports(mod));
         await startWasm(mod, imports, memInterface);
       })
       .catch((err) => {
