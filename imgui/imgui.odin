@@ -33,6 +33,13 @@ when ODIN_OS == .Windows {
 		@export
 		foreign import imguilib "libimgui_macosx_arm64.a"
 	}
+} else when ODIN_OS == .JS {
+	when ODIN_ARCH == .wasm32 {
+		@export
+		foreign import imguilib "imgui_js_wasm32.a"
+	}
+} else {
+    #panic("ImGui is not supported on this OS")
 }
 
 // Verify ABI compatibility between caller code and compiled version of Dear ImGui.

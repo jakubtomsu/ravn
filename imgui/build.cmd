@@ -42,7 +42,7 @@ if not exist "%LIBC_SHIM_INC%\stdio.h" (
     exit /b 1
 )
 
-set "CXXFLAGS=--target=wasm32 -O2 -ffreestanding -nostdlibinc -fno-exceptions -fno-rtti -fno-threadsafe-statics -isystem "%LIBC_SHIM_INC%" -Iimgui -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_FILE_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_ALLOCATORS"
+set "CXXFLAGS=--target=wasm32 -O2 -ffreestanding -nostdlibinc -fno-exceptions -fno-rtti -fno-threadsafe-statics -isystem "%LIBC_SHIM_INC%" -Iimgui -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS -DIMGUI_DISABLE_FILE_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_ALLOCATORS -include imgui_wasm_shim.h"
 
 clang++ %CXXFLAGS% -c imgui_unity_build.cpp -o imgui_unity_build.o || exit /b 1
 clang++ %CXXFLAGS% -c dear_bindings/dcimgui.cpp -o dcimgui.o || exit /b 1

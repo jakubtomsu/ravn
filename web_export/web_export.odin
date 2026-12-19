@@ -125,15 +125,15 @@ _write_file :: proc(dst: string, data: []byte) {
 }
 
 minify_basic :: proc(src: string, allocator := context.allocator) -> string {
-	b := strings.builder_make(0, len(src), allocator)
-	s := src
-	for line in strings.split_lines_iterator(&s) {
-		t := strings.trim_space(line)
-		if len(t) == 0 || strings.has_prefix(t, "//") do continue
-		strings.write_string(&b, t)
-		strings.write_byte(&b, '\n')
-	}
-	return strings.to_string(b)
+    b := strings.builder_make(0, len(src), allocator)
+    s := src
+    for line in strings.split_lines_iterator(&s) {
+        t := strings.trim_space(line)
+        if len(t) == 0 || strings.has_prefix(t, "//") do continue
+        strings.write_string(&b, t)
+        strings.write_byte(&b, '\n')
+    }
+    return strings.to_string(b)
 }
 
 HTML :: #load("index_template.html", string)
