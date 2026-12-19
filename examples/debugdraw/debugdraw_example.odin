@@ -11,6 +11,9 @@ import "../../gpu"
 import "../../platform"
 import "../../input"
 
+// Only required for test infrastructure in ravn repo. Ignore in your own code.
+EXPORT :: #config(EXPORT, true)
+
 state: State
 
 State :: struct {
@@ -61,7 +64,8 @@ init :: proc() {
     state.ctx = context
 }
 
-@export step :: proc(delta64: f64) -> (keep_going: bool) {
+@(export = EXPORT)
+step :: proc(delta64: f64) -> (keep_going: bool) {
     if state.ctx == {} {
         init()
     }

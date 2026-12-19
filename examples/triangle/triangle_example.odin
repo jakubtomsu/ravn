@@ -11,6 +11,9 @@ import "../../platform"
 import "../../shaderc"
 import "../../vfs"
 
+// Only required for test infrastructure in ravn repo. Ignore in your own code.
+EXPORT :: #config(EXPORT, true)
+
 state: State
 
 State :: struct {
@@ -80,7 +83,8 @@ shutdown :: proc() {
     platform.shutdown()
 }
 
-@export step :: proc(delta64: f64) -> (keep_going: bool) {
+@(export = EXPORT)
+step :: proc(delta64: f64) -> (keep_going: bool) {
     if state.ctx == {} {
         init()
     }
