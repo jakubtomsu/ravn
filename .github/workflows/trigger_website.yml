@@ -1,0 +1,29 @@
+name: Trigger Website Rebuild
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/**'
+      - 'gpu/**'
+      - 'platform/**'
+      - 'audio/**'
+      - 'debugdraw/**'
+      - 'shaderc/**'
+      - 'web_export/**'
+      - '!**/*.md'
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger website Pages workflow
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/jakubtomsu/jakubtomsu.github.io/actions/workflows/hugo.yml/dispatches" \
+            -d '{"ref":"main"}'
