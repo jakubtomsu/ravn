@@ -48,16 +48,22 @@ main :: proc() {
         os.exit(1)
     }
 
+    linker_flags := fmt.tprintf(
+        "--export-table --import-memory --initial-memory=%d --max-memory=%d",
+        INITIAL_PAGES*PAGE_SIZE,
+        MAX_PAGES*PAGE_SIZE,
+    )
+    if args.release && !args.debug {
+        linker_flags = fmt.tprintf("%s --gc-sections --strip-all", linker_flags)
+    }
+
     command := make([dynamic]string, context.temp_allocator)
     append(&command,
         ODIN_EXE, "build", args.path,
         "-target:js_wasm32",
-        "-o:minimal",
+        "-o:size",
         fmt.tprintf("-out:%s/main.wasm", args.out),
-        fmt.tprintf("-extra-linker-flags:\"--export-table --import-memory --initial-memory=%d --max-memory=%d\"",
-            INITIAL_PAGES*PAGE_SIZE,
-            MAX_PAGES*PAGE_SIZE,
-        ),
+        fmt.tprintf("-extra-linker-flags:\"%s\"", linker_flags),
     )
 
     if args.debug {
@@ -66,6 +72,9 @@ main :: proc() {
 
     if args.release {
         append(&command, "-define:RELEASE=true")
+        // append(&command, "-disable-assert")
+        append(&command, "-no-bounds-check")
+        append(&command, "-no-type-assert")
     }
 
     state, stdout, stderr, err := os.process_exec({command = command[:]}, context.temp_allocator)
@@ -88,16 +97,18 @@ main :: proc() {
         os.exit(1)
     }
 
-    _write_file(fmt.tprintf("%s/odin.js", args.out), #load(ODIN_ROOT + "/core/sys/wasm/js/odin.js"))
-    _write_file(fmt.tprintf("%s/wgpu.js", args.out), #load(ODIN_ROOT + "/vendor/wgpu/wgpu.js"))
-    _write_file(fmt.tprintf("%s/ravn_platform.js", args.out), #load("../platform/ravn_platform.js"))
-    _write_file(fmt.tprintf("%s/ravn_webaudio.js", args.out), #load("../audio/ravn_webaudio.js"))
-    _write_file(fmt.tprintf("%s/ravn_webgpu.js", args.out), #load("../gpu/ravn_webgpu.js"))
-
     html := HTML
     html, _ = strings.replace_all(html, "__max_mem_pages", fmt.tprintf("%d", MAX_PAGES))
     html, _ = strings.replace_all(html, "__initial_mem_pages", fmt.tprintf("%d", INITIAL_PAGES))
     html, _ = strings.replace_all(html, "__title", args.title)
+
+    html, _ = strings.replace_all(html, "__odin_js", #load(ODIN_ROOT + "/core/sys/wasm/js/odin.js"))
+    html, _ = strings.replace_all(html, "__wgpu_js", #load(ODIN_ROOT + "/vendor/wgpu/wgpu.js"))
+    html, _ = strings.replace_all(html, "__ravn_platform_js", #load("../platform/ravn_platform.js"))
+    html, _ = strings.replace_all(html, "__ravn_webaudio_js", #load("../audio/ravn_webaudio.js"))
+    html, _ = strings.replace_all(html, "__ravn_webgpu_js", #load("../gpu/ravn_webgpu.js"))
+
+    html = minify_basic(html)
 
     _write_file(fmt.tprintf("%s/index.html", args.out), transmute([]byte)html)
 
@@ -111,6 +122,18 @@ _write_file :: proc(dst: string, data: []byte) {
         fmt.eprintf("Failed to write %s\n", dst)
         os.exit(1)
     }
+}
+
+minify_basic :: proc(src: string, allocator := context.allocator) -> string {
+	b := strings.builder_make(0, len(src), allocator)
+	s := src
+	for line in strings.split_lines_iterator(&s) {
+		t := strings.trim_space(line)
+		if len(t) == 0 || strings.has_prefix(t, "//") do continue
+		strings.write_string(&b, t)
+		strings.write_byte(&b, '\n')
+	}
+	return strings.to_string(b)
 }
 
 HTML :: #load("index_template.html", string)

@@ -1,26 +1,91 @@
 <!doctype html>
-<html lang="en" style="height:100%">
+<html lang="en" style="height:100%;background:#000">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>__title</title>
-  <link rel="preload" href="main.wasm" as="fetch" type="application/wasm" crossorigin>
-</head>
-<body style="height:100%;padding:0;margin:0;overflow:hidden">
-  <canvas id="ravn-canvas" tabindex="0" style="height:100%;width:100%"></canvas>
+  <link rel="icon" href="data:,">
+  <script>
+    async function loadWasmModule(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-  <script src="odin.js"></script>
-  <script src="wgpu.js"></script>
-  <script src="ravn_platform.js"></script>
-  <script src="ravn_webaudio.js"></script>
-  <script src="ravn_webgpu.js"></script>
+      const ct = (res.headers.get("Content-Type") || "").trim().toLowerCase();
+      if (ct === "application/wasm" && typeof WebAssembly.compileStreaming === "function") {
+        return WebAssembly.compileStreaming(res);
+      }
+      return WebAssembly.compile(await res.arrayBuffer());
+    }
+    window.__wasmModule = loadWasmModule("main.wasm");
+    window.__wasmModule.catch(() => {});
+  </script>
+</head>
+<body style="height:100%;padding:0;margin:0;overflow:hidden;user-select:none">
+  <canvas id="ravn-canvas" tabindex="0" style="display:block;width:100%;height:100%;outline:none;touch-action:none"></canvas>
+
+  <script>__odin_js</script>
+  <script>__wgpu_js</script>
+  <script>__ravn_platform_js</script>
+  <script>__ravn_webaudio_js</script>
+  <script>__ravn_webgpu_js</script>
 
   <script>
+    const showError = (msg) => {
+      const p = document.createElement("p");
+      p.style.cssText = "color:#fff;font:14px monospace;margin:0;padding:16px";
+      p.textContent = msg;
+      document.body.replaceChildren(p);
+    };
+
+    const startWasm = async (mod, extraImports, memInterface) => {
+      const imports = {
+        ...odin.setupDefaultImports(memInterface, null, memInterface.memory),
+        ...extraImports,
+      };
+
+      // Note: instantiate(WebAssembly.Module, imports) resolves directly to Instance.
+      const instance = await WebAssembly.instantiate(mod, imports);
+      const exports = instance.exports;
+      memInterface.setExports(exports);
+
+      if (exports.memory) {
+        if (memInterface.memory) {
+          console.warn('WASM module exports memory, but `memInterface` already has memory too. Did you mean to use `-extra-linker-flags:"--import-memory"`?');
+        }
+        memInterface.setMemory(exports.memory);
+      }
+
+      if (exports._start) {
+        exports._start();
+      }
+
+      if (exports.step) {
+        const odin_ctx = exports.default_context_ptr();
+        let prevTimeStamp;
+        const step = (currTimeStamp) => {
+          if (prevTimeStamp === undefined) {
+            prevTimeStamp = currTimeStamp;
+          }
+          const dt = (currTimeStamp - prevTimeStamp) * 0.001;
+          prevTimeStamp = currTimeStamp;
+
+          if (!exports.step(dt, odin_ctx)) {
+            if (exports._end) exports._end();
+            return;
+          }
+          window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+      } else if (exports._end) {
+        exports._end();
+      }
+    };
 
     const intSize = 4;
-    console.log("intSize:", intSize);
-
-    const mem = new WebAssembly.Memory({initial:__initial_mem_pages, maximum:__max_mem_pages, shared:false});
+    const mem = new WebAssembly.Memory({
+      initial: __initial_mem_pages,
+      maximum: __max_mem_pages,
+    });
     const memInterface = new odin.WasmMemoryInterface();
     memInterface.setIntSize(intSize);
     memInterface.setMemory(mem);
@@ -35,12 +100,19 @@
       ravn_audio: new odin.RavnAudioInterface(memInterface).getInterface(),
     };
 
-    ravnGPUInterface.init().then(function (ok) {
-      if (ok) {
-        odin.runWasm("main.wasm", null, imports, memInterface, intSize);
-      }
-    });
-
+    ravnGPUInterface.init()
+      .then(async (ok) => {
+        if (!ok) {
+          showError("WebGPU initialization failed.");
+          return;
+        }
+        const mod = await window.__wasmModule;
+        await startWasm(mod, imports, memInterface);
+      })
+      .catch((err) => {
+        console.error(err);
+        showError("Failed to load application.");
+      });
   </script>
 </body>
 </html>
