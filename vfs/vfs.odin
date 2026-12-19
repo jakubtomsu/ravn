@@ -13,6 +13,7 @@ VFS :: struct {
     allocator:  runtime.Allocator,
 }
 
+// Initializes an empty file system. It is recommended to use an arena-based allocator.
 make :: proc(allocator := context.allocator) -> VFS {
     return {
         files = builtin.make_map_cap(map[string][]byte, 64, allocator),
