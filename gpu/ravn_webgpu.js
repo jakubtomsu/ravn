@@ -41,6 +41,15 @@
 			return {
 				get_adapter: () => this.adapter,
 				get_device: () => this.device,
+				get_preferred_canvas_format: () => {
+					const format = navigator.gpu?.getPreferredCanvasFormat();
+					console.log("WGPU preferred canvas format:", format);
+					switch (format) {
+					case "rgba8unorm": return 1;
+					case "bgra8unorm": return 2;
+					default:           return 0;
+					}
+				},
 			};
 		}
 	}

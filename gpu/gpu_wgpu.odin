@@ -27,6 +27,7 @@ when BACKEND == BACKEND_WGPU {
         surface:                wgpu.Surface,
         surface_texture:        wgpu.SurfaceTexture,
         surface_view:           wgpu.TextureView,
+        swapchain_format:       wgpu.TextureFormat,
         queue:                  wgpu.Queue,
         command_encoder:        wgpu.CommandEncoder,
         render_pass_encoder:    wgpu.RenderPassEncoder,
@@ -223,6 +224,12 @@ when BACKEND == BACKEND_WGPU {
 
         log.debugf("WebGPU limits: %v", limits)
 
+        if ODIN_OS == .JS {
+            _state.swapchain_format = _wgpu_js_preferred_canvas_format()
+        } else {
+            _state.swapchain_format = .BGRA8Unorm
+        }
+
         assert(limits.minUniformBufferOffsetAlignment % CONSTANTS_ALIGN == 0)
 
         log.debug("WebGPU fully initialized")
@@ -335,6 +342,12 @@ when BACKEND == BACKEND_WGPU {
         }
 
         wgpu.CommandBufferRelease(command_buffer)
+
+        when ODIN_OS != .JS {
+            if sync {
+                wgpu.DevicePoll(_state.device, true, nil)
+            }
+        }
 
         if _state.surface_view != nil {
             wgpu.TextureViewRelease(_state.surface_view)
@@ -754,7 +767,7 @@ when BACKEND == BACKEND_WGPU {
             },
             device      = _state.device,
             usage       = { .RenderAttachment },
-            format      = .BGRA8Unorm,
+            format      = _state.swapchain_format,
             width       = u32(size.x),
             height      = u32(size.y),
             presentMode = .Fifo,
@@ -1027,16 +1040,20 @@ when BACKEND == BACKEND_WGPU {
 
         case .Buffer, .Constants:
             wgpu.BufferDestroy(res.buf)
+            wgpu.BufferRelease(res.buf)
 
         case .Texture2D:
             if res.tex_desc.usage == .Staging {
                 wgpu.BufferDestroy(res.buf)
+                wgpu.BufferRelease(res.buf)
             } else {
                 wgpu.TextureDestroy(res.tex)
+                wgpu.TextureRelease(res.tex)
             }
 
         case .Texture3D:
             wgpu.TextureDestroy(res.tex)
+            wgpu.TextureRelease(res.tex)
         }
     }
 
@@ -1124,6 +1141,7 @@ when BACKEND == BACKEND_WGPU {
     _end_graphics_pass :: proc() {
         assert(_state.render_pass_encoder != nil)
         wgpu.RenderPassEncoderEnd(_state.render_pass_encoder)
+        wgpu.RenderPassEncoderRelease(_state.render_pass_encoder)
         _state.render_pass_encoder = nil
     }
 
@@ -1166,6 +1184,7 @@ when BACKEND == BACKEND_WGPU {
     _end_compute_pass :: proc() {
         assert(_state.compute_pass_encoder != nil)
         wgpu.ComputePassEncoderEnd(_state.compute_pass_encoder)
+        wgpu.ComputePassEncoderRelease(_state.compute_pass_encoder)
         _state.compute_pass_encoder = nil
     }
 
@@ -1564,7 +1583,7 @@ when BACKEND == BACKEND_WGPU {
     _wgpu_texture_format :: proc(format: Texture_Format) -> wgpu.TextureFormat {
         switch format {
         case .Invalid:              return .Undefined
-        case .Swapchain:            return .BGRA8Unorm
+        case .Swapchain:            return _state.swapchain_format
         case .RGBA_F32:             return .RGBA32Float
         case .RGBA_U32:             return .RGBA32Uint
         case .RGBA_S32:             return .RGBA32Sint
