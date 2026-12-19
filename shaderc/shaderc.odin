@@ -77,6 +77,17 @@ compile_from_path :: proc(
     return compile_from_source(path, string(data), opts, allocator = allocator)
 }
 
+get_path_stage :: proc(path: string) -> Stage {
+    if strings.contains(path, ".vs.") {
+        return .Vertex
+    } else if strings.contains(path, ".ps.") {
+        return .Pixel
+    } else if strings.contains(path, ".cs.") {
+        return .Compute
+    }
+    return .Invalid
+}
+
 compile_from_source :: proc(
     name:       string,
     source:     string,
@@ -95,13 +106,7 @@ compile_from_source :: proc(
     }
 
     if opts.stage == .Invalid {
-        if strings.contains(name, ".vs.") {
-            opts.stage = .Vertex
-        } else if strings.contains(name, ".ps.") {
-            opts.stage = .Pixel
-        } else if strings.contains(name, ".cs.") {
-            opts.stage = .Compute
-        }
+        opts.stage = get_path_stage(name)
     }
 
     assert(opts.stage != .Invalid, "You must specify shader stage")
