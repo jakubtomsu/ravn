@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="data/logo.png" width=180px>
+<img src="misc/logo.png" width=180px>
 
 (read as *raven*)
 

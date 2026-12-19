@@ -9,8 +9,13 @@ import "../../platform"
 init :: proc(window: platform.Window) {
     imgui.CHECKVERSION()
     imgui.CreateContext()
+
     io := imgui.GetIO()
     io.ConfigFlags += {.NavEnableKeyboard, .NavEnableGamepad, .DockingEnable}
+	if ODIN_OS == .JS {
+		io.IniFilename = nil
+	}
+
     set_palette_style()
     imgui_impl_platform.init(window)
     imgui_impl_gpu.init()
@@ -18,7 +23,7 @@ init :: proc(window: platform.Window) {
 
 shutdown :: proc() {
 	imgui_impl_platform.shutdown()
-	imgui_impl_gpu.shutdown()	
+	imgui_impl_gpu.shutdown()
 }
 
 process_event :: imgui_impl_platform.process_event
@@ -42,8 +47,8 @@ render_pass :: proc(
 	gpu.begin_graphics_pass("imgui", {
 		colors = { 0 = { resource = color, clear_mode = clear_mode, clear_val = clear_val }},
 	})
-	
+
 	imgui_impl_gpu.render_draw_data(draw_data)
-	
+
 	gpu.end_graphics_pass()
 }
