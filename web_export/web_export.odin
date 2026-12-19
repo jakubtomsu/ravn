@@ -58,11 +58,6 @@ main :: proc() {
         linker_flags = fmt.tprintf("%s --gc-sections --strip-all", linker_flags)
     }
 
-    imgui_lib := "imgui/imgui_js_wasm32.a"
-    if os.exists(imgui_lib) {
-        linker_flags = fmt.tprintf("%s %s", linker_flags, imgui_lib)
-    }
-
     command := make([dynamic]string, context.temp_allocator)
     append(&command,
         ODIN_EXE, "build", args.path,
