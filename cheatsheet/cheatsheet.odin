@@ -13,15 +13,17 @@ import "core:path/filepath"
 OUT_PATH :: "CHEATSHEET.md"
 
 Proc_Entry :: struct {
-    sig:    string,
-    doc:    string,
-    file:   string,
-    offset: u32,
+    sig:      string,
+    doc:      string,
+    file:     string,
+    rel_path: string,
+    offset:   u32,
 }
 
 Package_Entry :: struct {
     name:   string,
     path:   string, // full path with forward slashes
+    readme: string,
     procs:  [dynamic]Proc_Entry,
 }
 
@@ -39,6 +41,7 @@ main :: proc() {
             "base",
             "gpu",
             "platform",
+            "audio",
             "input",
             "geom",
             "coll",
@@ -48,8 +51,8 @@ main :: proc() {
             "debugdraw",
             "shaderc",
             "scene",
+            "vfs",
             "util",
-            "glue",
 
             "-all-packages",
             "-doc-format",
@@ -101,7 +104,7 @@ main :: proc() {
     md := generate_cheatsheet_markdown(pkgs)
 
     if write_err := os.write_entire_file(OUT_PATH, transmute([]byte)md); write_err != nil {
-        log.errorf("failed to write '%s': %v", OUT_PATH, err)
+        log.errorf("failed to write '%s': %v", OUT_PATH, write_err)
         os.exit(1)
     }
 
@@ -126,6 +129,13 @@ parse_packages_from_doc :: proc(header: ^doc.Header, root: string, dst_pkgs: ^ma
             pe.name = pe.name[len("ravn_"):]
         }
 
+        pkg_prefix := fmt.tprintf("%s/", strings.trim_suffix(full, "/"))
+
+        readme_path := fmt.tprintf("%sREADME.md", pkg_prefix)
+        if readme_bytes, readme_err := os.read_entire_file_from_path(readme_path, context.allocator); readme_err == nil {
+            pe.readme = strip_first_h1(string(readme_bytes))
+        }
+
         for entry in doc.from_array(&header.base, pkg.entries) {
             ent := entities[entry.entity]
 
@@ -143,16 +153,24 @@ parse_packages_from_doc :: proc(header: ^doc.Header, root: string, dst_pkgs: ^ma
                 continue
             }
 
-            file_name: string
-            if int(ent.pos.file) < len(files) {
-                file_name = filepath.base(normalize_slashes(get_str(header, files[ent.pos.file].name)))
+            if int(ent.pos.file) >= len(files) {
+                continue
             }
 
+            abs_file := normalize_slashes(get_str(header, files[ent.pos.file].name))
+            if !strings.has_prefix(abs_file, pkg_prefix) {
+                continue
+            }
+
+            file_name := filepath.base(abs_file)
+            rel_path := strings.trim_prefix(strings.trim_prefix(abs_file, root), "/")
+
             append(&pe.procs, Proc_Entry{
-                sig    = clean_signature(name, get_str(header, ent.init_string)),
-                doc    = doc_line(get_str(header, ent.comment), get_str(header, ent.docs)),
-                file   = file_name,
-                offset = u32(ent.pos.offset),
+                sig      = clean_signature(name, get_str(header, ent.init_string)),
+                doc      = doc_line(get_str(header, ent.comment), get_str(header, ent.docs)),
+                file     = file_name,
+                rel_path = rel_path,
+                offset   = u32(ent.pos.offset),
             })
         }
 
@@ -185,15 +203,25 @@ generate_cheatsheet_markdown :: proc(pkgs: map[string]^Package_Entry) -> string 
     fmt.sbprintln(&b, "## Packages")
     fmt.sbprintln(&b, "")
     for pe in ordered {
-        if len(pe.procs) == 0 do continue
+        if len(pe.procs) == 0 && pe.readme == "" do continue
         fmt.sbprintfln(&b, "- [%s](#%s) - %d procedures", pe.name, pe.name, len(pe.procs))
     }
     fmt.sbprintln(&b, "")
 
     for pe in ordered {
+        if len(pe.procs) == 0 && pe.readme == "" do continue
+
+        fmt.sbprintfln(&b, "# %s", strings.to_upper(pe.name, context.temp_allocator))
+        fmt.sbprintln(&b, "")
+
+        if pe.readme != "" {
+            fmt.sbprintln(&b, pe.readme)
+            fmt.sbprintln(&b, "")
+        }
+
         if len(pe.procs) == 0 do continue
 
-        fmt.sbprintfln(&b, "## %s", pe.name)
+        fmt.sbprintln(&b, "## Procedures")
         fmt.sbprintln(&b, "")
 
         procs := pe.procs[:]
@@ -213,17 +241,23 @@ generate_cheatsheet_markdown :: proc(pkgs: map[string]^Package_Entry) -> string 
             group := procs[i:j]
 
             if file != "" {
-                fmt.sbprintfln(&b, "### %s", file)
+                if group[0].rel_path != "" {
+                    fmt.sbprintfln(&b, "### [%s](%s)", file, group[0].rel_path)
+                } else {
+                    fmt.sbprintfln(&b, "### %s", file)
+                }
                 fmt.sbprintln(&b, "")
             }
             fmt.sbprintln(&b, "```odin")
 
-            for p in group {
-                if p.doc == "" {
-                    fmt.sbprintfln(&b, "%s", p.sig)
-                } else {
-                    fmt.sbprintfln(&b, "%s // %s", p.sig, p.doc)
+            for p, idx in group {
+                if idx > 0 && (p.doc != "" || group[idx - 1].doc != "") {
+                    fmt.sbprintln(&b, "")
                 }
+                if p.doc != "" {
+                    fmt.sbprintfln(&b, "// %s", p.doc)
+                }
+                fmt.sbprintfln(&b, "%s", p.sig)
             }
 
             fmt.sbprintln(&b, "```")
@@ -234,6 +268,17 @@ generate_cheatsheet_markdown :: proc(pkgs: map[string]^Package_Entry) -> string 
     }
 
     return strings.to_string(b)
+}
+
+strip_first_h1 :: proc(md: string) -> string {
+    s := strings.trim_space(md)
+    if strings.has_prefix(s, "# ") || strings.has_prefix(s, "#\t") {
+        if idx := strings.index_byte(s, '\n'); idx >= 0 {
+            return strings.trim_space(s[idx + 1:])
+        }
+        return ""
+    }
+    return s
 }
 
 clean_signature :: proc(name: string, init: string) -> string {
