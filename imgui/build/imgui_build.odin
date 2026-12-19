@@ -23,12 +23,6 @@ SOURCES :: [3]string{
     "dear_bindings/dcimgui_internal.cpp",
 }
 
-// Run from ravn/imgui as:
-//   odin run build                    (clone if missing, build native + wasm)
-//   odin run build -- -clone -wasm    (CI / web only)
-//   odin run build -- -native -debug  (native debug build)
-// Or from ravn/ as:
-//   odin run imgui/build -- -clone -wasm -dir:imgui
 main :: proc() {
     context.assertion_failure_proc = trace.assertion_failure_proc
     context.logger = log.create_console_logger()
