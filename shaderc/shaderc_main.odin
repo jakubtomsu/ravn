@@ -70,7 +70,6 @@ main :: proc() {
 
         if !any_file {
             log.warnf("No shader files found in %q, ensure you use correct file suffixes", args.path)
-            os.exit(1)
         }
 
     } else {
