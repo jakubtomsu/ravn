@@ -25,6 +25,10 @@
 !data/default.rscn.bin
 !web_export/index_template.html
 
+examples/**/*.dxbc
+examples/**/*.wgsl
+examples/**/*.spv
+
 imgui.ini
 ols.json
 odinfmt.json

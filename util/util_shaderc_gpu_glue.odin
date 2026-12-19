@@ -1,5 +1,6 @@
 package ravn_util
 
+import "core:strings"
 import "core:fmt"
 import "core:os"
 import "core:log"
@@ -9,7 +10,7 @@ import "../shaderc"
 import "../vfs"
 
 // Default to precompiled shaders in release builds. Otherwise compile from source.
-SHADERC_ENABLED :: #config(SHADERC_ENABLED, !base.RELEASE)
+SHADERC_ENABLED :: #config(SHADERC_ENABLED, !base.RELEASE) && ODIN_OS != .JS
 
 when gpu.BACKEND == gpu.BACKEND_D3D11 {
     SHADER_TARGET :: shaderc.Target.DXBC
@@ -77,7 +78,16 @@ load_shader :: proc(
         }
     }
 
-    if !gpu.create_shader(handle, bin, kind = shader_kind_from_stage(opts.stage), name = name, loc = loc) {
+    kind: gpu.Shader_Kind
+    if strings.contains(path, ".vs.") {
+        kind = .Vertex
+    } else if strings.contains(path, ".ps.") {
+        kind = .Pixel
+    } else if strings.contains(path, ".cs.") {
+        kind = .Compute
+    }
+
+    if !gpu.create_shader(handle, bin, kind = kind, name = name, loc = loc) {
         log.error("Failed to create GPU shader")
         return false
     }
