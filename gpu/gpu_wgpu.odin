@@ -770,7 +770,7 @@ when BACKEND == BACKEND_WGPU {
             format      = _state.swapchain_format,
             width       = u32(size.x),
             height      = u32(size.y),
-            presentMode = .Fifo,
+            presentMode = .Immediate,
             alphaMode   = .Opaque,
         })
 
