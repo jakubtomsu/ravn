@@ -1,10 +1,11 @@
-# Dear Imgui Bindings and Impl
+# RAVN Dear Imgui
 
-Windows setup, requires VS developer console:
+Includes Dear ImGui bindings, platform and a GPU backend. Supports WASM builds.
+
+To set up, run this command which clones the necessary files and compiles them:
 ```
 cd imgui
-clone.cmd
-build.cmd
+odin run build
 ```
 
 In case you want to rebuild shaders, run:
