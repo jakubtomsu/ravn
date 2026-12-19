@@ -25,12 +25,8 @@ main :: proc() {
         prev_tick := time.tick_now()
         for {
             curr_tick := time.tick_now()
-            delta64 := time.duration_seconds(time.tick_diff(prev_tick, curr_tick))
+            step(time.duration_seconds(time.tick_diff(prev_tick, curr_tick))) or_break
             prev_tick = curr_tick
-
-            if !step(delta64) {
-                break
-            }
         }
     }
 }
@@ -71,6 +67,7 @@ init :: proc() {
     }
 
     context = state.ctx
+    defer free_all(context.temp_allocator)
 
     defer if !keep_going {
         shutdown()
