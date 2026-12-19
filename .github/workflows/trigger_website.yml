@@ -3,15 +3,6 @@ name: Trigger Website Rebuild
 on:
   push:
     branches: [main]
-    paths:
-      - 'examples/**'
-      - 'gpu/**'
-      - 'platform/**'
-      - 'audio/**'
-      - 'debugdraw/**'
-      - 'shaderc/**'
-      - 'web_export/**'
-      - '!**/*.md'
   workflow_dispatch:
 
 jobs:
