@@ -147,13 +147,19 @@ compile_from_source :: proc(
 }
 
 file_system_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string, bool) {
+    if data, err := os.read_entire_file_from_path(path, allocator = context.temp_allocator); err == nil {
+        return string(data), true
+    }
+
     for dir in opts.include_dirs {
         actual_path := os.join_path({dir, path}, context.temp_allocator) or_continue
-        // log.debug(actual_path, path)
         data, err := os.read_entire_file_from_path(actual_path, allocator = context.temp_allocator)
         if err == nil {
             return string(data), true
         }
     }
+
+    dirs := opts.include_dirs
+    log.errorf("Include not found: path=%q\n\tinclude_dirs=%v", path, dirs[:])
     return "", false
 }
