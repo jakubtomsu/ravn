@@ -224,7 +224,7 @@ when BACKEND == BACKEND_WGPU {
 
         log.debugf("WebGPU limits: %v", limits)
 
-        if ODIN_OS == .JS {
+        when ODIN_OS == .JS {
             _state.swapchain_format = _wgpu_js_preferred_canvas_format()
         } else {
             _state.swapchain_format = .BGRA8Unorm
