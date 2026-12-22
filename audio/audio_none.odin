@@ -1,7 +1,7 @@
 // Dummy backend which doesn't produce any audio output.
 package ravn_audio
 
-when BACKEND == BACKEND_NONE {
+when BACKEND == .None {
     _State :: struct {
         _:  byte,
     }

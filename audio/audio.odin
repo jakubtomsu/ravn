@@ -12,20 +12,22 @@ import "qoa"
 
 BACKEND :: #config(AUDIO_BACKEND, BACKEND_DEFAULT)
 
-BACKEND_NONE :: "None"
-BACKEND_WASAPI :: "WASAPI"
-BACKEND_WEBAUDIO :: "WebAudio"
-BACKEND_MINIAUDIO :: "miniaudio"
-BACKEND_SDL3 :: "SDL3"
+Backend :: enum {
+    None = 0,
+    WASAPI,
+    WebAudio,
+    Miniaudio,
+    SDL3,
+}
 
 when ODIN_OS == .Windows {
-    BACKEND_DEFAULT :: BACKEND_WASAPI
+    BACKEND_DEFAULT :: Backend.WASAPI
 } else when ODIN_OS == .JS {
-    BACKEND_DEFAULT :: BACKEND_WEBAUDIO
+    BACKEND_DEFAULT :: Backend.WEBAUDIO
 } else when ODIN_OS == .Linux || ODIN_OS == .Darwin {
-    BACKEND_DEFAULT :: BACKEND_SDL3
+    BACKEND_DEFAULT :: Backend.SDL3
 } else {
-    BACKEND_DEFAULT :: BACKEND_MINIAUDIO
+    BACKEND_DEFAULT :: Backend.MINIAUDIO
 }
 
 // Has no effect on some backends.
@@ -752,6 +754,10 @@ _get_group :: proc(#any_int index: int) -> (^Group, bool) {
 //
 
 default_master_mixer :: proc(out_buf: [][2]f32, frame_rate: int) {
+    if BACKEND == .None {
+        return
+    }
+
     assert(_state.frame_rate >= 8000)
     assert(_state.frame_rate <= 192000)
 

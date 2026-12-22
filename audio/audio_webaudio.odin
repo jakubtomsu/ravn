@@ -5,7 +5,7 @@ import "core:log"
 import "../base"
 
 // NOTE: no backend guard, this must be active on JS
-#assert(BACKEND == BACKEND_WEBAUDIO)
+#assert(BACKEND == .WebAudio)
 
 _WEBAUDIO_BUFFER_FRAMES :: 480
 _WEBAUDIO_FRAME_RATE :: 48000

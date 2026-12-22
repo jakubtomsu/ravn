@@ -14,7 +14,7 @@ _ :: intrinsics
 
 // https://github.com/libsdl-org/SDL/blob/main/examples/audio/02-simple-playback-callback/simple-playback-callback.c
 
-when BACKEND == BACKEND_SDL3 {
+when BACKEND == .SDL3 {
     _SDL3_FRAME_RATE :: 48000
 
     _State :: struct {

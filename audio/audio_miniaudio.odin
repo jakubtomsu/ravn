@@ -12,7 +12,7 @@ _ :: ma
 _ :: base
 _ :: runtime
 
-when BACKEND == BACKEND_MINIAUDIO {
+when BACKEND == .Miniaudio {
     _State :: struct {
         device:     ma.device,
     }

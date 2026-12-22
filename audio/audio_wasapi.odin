@@ -6,7 +6,7 @@ import "base:intrinsics"
 import "core:sys/windows"
 import "vendor:windows/wasapi"
 
-when BACKEND == BACKEND_WASAPI {
+when BACKEND == .WASAPI {
     _State :: struct {
         audio_client:       ^wasapi.IAudioClient,
         render_client:      ^wasapi.IAudioRenderClient,
