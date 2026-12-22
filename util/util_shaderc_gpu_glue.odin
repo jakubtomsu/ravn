@@ -79,7 +79,7 @@ load_shader :: proc(
         if !bin_ok {
             log.errorf("Failed to read VFS file %q", bin_path)
             return false
-        }``
+        }
     }
 
     if !gpu.create_shader(handle, bin, kind = shader_kind_from_path(path), name = name, loc = loc) {
