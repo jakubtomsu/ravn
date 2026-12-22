@@ -6,6 +6,7 @@ import "core:log"
 import "core:slice"
 import "core:os"
 import "base:intrinsics"
+import "../vfs"
 
 MAGIC :: (u32('r') << 0) | (u32('s') << 8) | (u32('c') << 16) | (u32('n') << 24)
 
@@ -49,6 +50,7 @@ Error :: union #shared_nil {
 
 Load_Error :: enum u32 {
     None = 0,
+    Not_Found,
 
     Invalid_Size,
     Invalid_Magic,
@@ -172,6 +174,7 @@ Spline_Vert :: struct #packed {
 
 load :: proc {
     load_from_path,
+    load_from_vfs,
     load_from_data,
 }
 
@@ -179,6 +182,16 @@ load_from_path :: proc(path: string, allocator := context.allocator) -> (result:
     data := os.read_entire_file(path, allocator = allocator) or_return
     return load_from_data(data)
 }
+
+load_from_vfs :: proc(fs: vfs.VFS, path: string, allocator := context.allocator) -> (result: Scene, err: Error) {
+    data, data_ok := vfs.read_file(fs, path)
+    if !data_ok {
+        log.errorf("Could not load VFS file %q", path)
+        return {}, .Not_Found
+    }
+    return load_from_data(data)
+}
+
 
 load_from_data :: proc(data: []byte) -> (result: Scene, err: Error) {
     if len(data) < size_of(Header) {
@@ -239,12 +252,48 @@ get_range_slice :: proc(data: []$T, range: $R/Range($I)) -> []T {
     return data[range.offset:][:range.length]
 }
 
-get_string          :: proc(scn: Scene, range: String_Range) -> string        { return string(get_range_slice(scn.string_data, range)) }
-get_bones           :: proc(scn: Scene, range: Range(u32)) -> []Bone          { return get_range_slice(scn.bone_data, range) }
-get_anims           :: proc(scn: Scene, range: Range(u32)) -> []Anim          { return get_range_slice(scn.anim_data, range) }
-get_mesh_verts      :: proc(scn: Scene, range: Range(u32)) -> []Mesh_Vert     { return get_range_slice(scn.mesh_vert_data, range) }
-get_skin_verts      :: proc(scn: Scene, range: Range(u32)) -> []Skin_Vert     { return get_range_slice(scn.skin_vert_data, range) }
-get_spline_verts    :: proc(scn: Scene, range: Range(u32)) -> []Spline_Vert   { return get_range_slice(scn.spline_vert_data, range) }
-get_indices         :: proc(scn: Scene, range: Range(u32)) -> []u32           { return get_range_slice(scn.index_data, range) }
-get_anim_curves     :: proc(scn: Scene, range: Range(u32)) -> []Anim_Curve    { return get_range_slice(scn.anim_curve_data, range) }
-get_anim_frames     :: proc(scn: Scene, range: Range(u32)) -> []Anim_Frame    { return get_range_slice(scn.anim_frame_data, range) }
+@(require_results)
+get_string :: proc(scn: Scene, range: String_Range) -> string {
+    return string(get_range_slice(scn.string_data, range))
+}
+
+@(require_results)
+get_bones :: proc(scn: Scene, range: Range(u32)) -> []Bone {
+    return get_range_slice(scn.bone_data, range)
+}
+
+@(require_results)
+get_anims :: proc(scn: Scene, range: Range(u32)) -> []Anim {
+    return get_range_slice(scn.anim_data, range)
+}
+
+@(require_results)
+get_mesh_verts :: proc(scn: Scene, range: Range(u32)) -> []Mesh_Vert {
+    return get_range_slice(scn.mesh_vert_data, range)
+}
+
+@(require_results)
+get_skin_verts :: proc(scn: Scene, range: Range(u32)) -> []Skin_Vert {
+    return get_range_slice(scn.skin_vert_data, range)
+}
+
+@(require_results)
+get_spline_verts :: proc(scn: Scene, range: Range(u32)) -> []Spline_Vert {
+    return get_range_slice(scn.spline_vert_data, range)
+}
+
+@(require_results)
+get_indices :: proc(scn: Scene, range: Range(u32)) -> []u32 {
+    return get_range_slice(scn.index_data, range)
+}
+
+@(require_results)
+get_anim_curves :: proc(scn: Scene, range: Range(u32)) -> []Anim_Curve {
+    return get_range_slice(scn.anim_curve_data, range)
+}
+
+@(require_results)
+get_anim_frames :: proc(scn: Scene, range: Range(u32)) -> []Anim_Frame {
+    return get_range_slice(scn.anim_frame_data, range)
+}
+
