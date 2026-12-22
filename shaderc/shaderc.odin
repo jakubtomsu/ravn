@@ -54,6 +54,7 @@ get_target_file_ext :: proc(target: Target) -> string {
 
 compile :: proc {
     compile_from_path,
+    compile_from_vfs,
     compile_from_source,
 }
 
