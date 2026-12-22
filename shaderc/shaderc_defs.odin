@@ -28,6 +28,7 @@ Options :: struct {
     defines:        [][2]string,
     release:        bool,
     include_proc:   Include_Proc,
+    include_data:   rawptr,
     include_dirs:   [dynamic; 32]string,
     user:           rawptr,
 }

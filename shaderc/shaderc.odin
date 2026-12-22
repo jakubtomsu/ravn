@@ -175,8 +175,9 @@ os_fs_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string
     return "", false
 }
 
+// To use, the options 'user' pointer param must be configured to the VFS.
 vfs_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string, bool) {
-    fs := cast(^vfs.VFS)opts.user
+    fs := cast(^vfs.VFS)opts.include_data
     for dir in opts.include_dirs {
         actual_path := fmt.tprintf("%s/%s", dir, path)
         data := vfs.read_file(fs^, actual_path) or_continue
