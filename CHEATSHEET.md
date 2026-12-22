@@ -19,8 +19,8 @@
 - [imgui_util](#imgui_util) - 5 procedures
 - [input](#input) - 24 procedures
 - [platform](#platform) - 28 procedures
-- [scene](#scene) - 18 procedures
-- [shaderc](#shaderc) - 9 procedures
+- [scene](#scene) - 19 procedures
+- [shaderc](#shaderc) - 11 procedures
 - [util](#util) - 71 procedures
 - [vfs](#vfs) - 8 procedures
 
@@ -28,7 +28,9 @@
 
 Implements a real-time audio engine/mixer with a high-level API.
 
-`create_resource`
+Basic usage:
+- `create_resource`: loads an audio asset from file or memory
+- `create_sound`: instantiates the resource as a mixed playable sound. Starts automatically and gets cleaned up once it finishes. Creation overhead is minimal.
 
 ## Procedures
 
@@ -171,6 +173,8 @@ reinterpret_bytes($T: typeid, bytes: []byte) -> []T
 
 # BASE
 
+This is an internal package which implements common building blocks used by other packages. This is mostly datastructures and util procs.
+
 ## Procedures
 
 ### [base.odin](base/base.odin)
@@ -269,8 +273,14 @@ spsc_pop(q: ^$T/SPSC($N, $V)) -> (result: V, ok: bool)
 
 # BVH
 
-Implements a simple AABB Bounding Volume hierarchy.
+Implements a simple AABB Bounding Volume hierarchy. It serves as the acceleration structure for the collision engine.
+
 Includes multiple static build modes.
+
+Usage:
+- `bvh.init()`
+- `bvh.build()`
+- `bvh.iter/iter_next/iter_pop()`
 
 ## Procedures
 
@@ -829,11 +839,12 @@ make_vertex_layout($T: typeid, mode: Vertex_Step_Mode, loc := #caller_location) 
 
 # IMGUI
 
-Windows setup, requires VS developer console:
+Includes Dear ImGui bindings, platform and a GPU backend. Supports WASM builds.
+
+To set up, run this command which clones the necessary files and compiles them:
 ```
 cd imgui
-clone.cmd
-build.cmd
+odin run build
 ```
 
 In case you want to rebuild shaders, run:
@@ -922,6 +933,14 @@ set_palette_style(palette := RAVN_DARK_PALETTE, style: ^imgui.Style = nil)
 ```
 
 # INPUT
+
+High level keyboard/mouse/gamepad input package, it processed the input events from platform package into a more flexible API.
+Includes input buffering. The state is fully static and simply copyable, so saving and restoring is trivial.
+
+Basic usage:
+- `input.update(delta)` every frame
+- `input.apply_event(event)` in platform event polling loop
+Then you can use `button_down/pressed/released` etc anywhere in the app.
 
 ## Procedures
 
@@ -1037,8 +1056,9 @@ odin run ravn\scene -- my_scene.rscn -data -stats
 ### [scene.odin](scene/scene.odin)
 
 ```odin
-load :: proc{load_from_path, load_from_data}
+load :: proc{load_from_path, load_from_vfs, load_from_data}
 load_from_path(path: string, allocator := context.allocator) -> (result: Scene, err: Error)
+load_from_vfs(fs: vfs.VFS, path: string, allocator := context.allocator) -> (result: Scene, err: Error)
 load_from_data(data: []byte) -> (result: Scene, err: Error)
 
 // Range is offset + len
@@ -1084,8 +1104,8 @@ validate(scn: Scene) -> bool
 Abstracts interface to slang and d3dcompiler.
 
 ## Setup
-- Windows: copy `slang-compiler.dll` into your project
-- Linux: copy `libslang-compiler.so.*` as `libslang.so` into your project.
+- Windows: copy `slang-compiler.dll` into your project or make sure it's in your path
+- Linux: copy `libslang-compiler.so.*` as `libslang.so` into your project or make sure it's in your path
 
 ## Commandline Tool
 
@@ -1107,11 +1127,15 @@ odin run shaderc -debug -- my_shader_directory -targets:DXBC,WGSL,HLSL -release
 init(state_ptr: ^State = nil, allocator := context.allocator) -> bool
 shutdown()
 get_target_file_ext(target: Target) -> string
-compile :: proc{compile_from_path, compile_from_source}
-compile_from_path(path: string, opts: Options = DEFAULT_OPTIONS, allocator := context.allocator, loc := #caller_location) -> (result: []byte, ok: bool)
+compile :: proc{compile_from_path, compile_from_vfs, compile_from_source}
+compile_from_path(path: string, opts: Options, allocator := context.allocator, loc := #caller_location) -> (result: []byte, ok: bool)
+compile_from_vfs(fs: vfs.VFS, path: string, opts: Options, allocator := context.allocator, loc := #caller_location) -> (result: []byte, ok: bool)
 get_path_stage(path: string) -> Stage
-compile_from_source(name: string, source: string, opts: Options = DEFAULT_OPTIONS, allocator := context.allocator, loc := #caller_location) -> (result: []byte, ok: bool)
-file_system_include_proc(path: string, opts: Options) -> (: string, : bool)
+compile_from_source(name: string, source: string, opts: Options, allocator := context.allocator, loc := #caller_location) -> (result: []byte, ok: bool)
+os_fs_include_proc(path: string, opts: Options) -> (: string, : bool)
+
+// To use, the options 'user' pointer param must be configured to the VFS.
+vfs_include_proc(path: string, opts: Options) -> (: string, : bool)
 ```
 
 ### [shaderc_main.odin](shaderc/shaderc_main.odin)
@@ -1162,7 +1186,10 @@ cp437_to_rune(ch: u8) -> rune
 ### [util_math.odin](util/util_math.odin)
 
 ```odin
+// Convert degrees to radians
 deg(degrees: f32) -> (radians: f32)
+
+// Linear interpolation
 lerp(a, b: $T, t: f32) -> T
 
 // Exponential lerp. Multiply rate by delta to get frame rate independent interpolation
@@ -1256,19 +1283,31 @@ rect_split_bottom(r: ^Rect, t: f32) -> Rect
 
 ```odin
 shader_kind_from_stage(stage: shaderc.Stage) -> gpu.Shader_Kind
+shader_kind_from_path(path: string) -> gpu.Shader_Kind
 load_shader(handle: ^gpu.Shader_Handle, fs: vfs.VFS, path: string, name := #caller_expression(handle), loc := #caller_location) -> bool
-shaderc_vfs_include_proc(path: string, opts: shaderc.Options) -> (: string, : bool)
 ```
 
 # VFS
 
 Implements a simple, in-memory, additive virtual file system.
 
+This lets you use the same asset loading code regardless of where the actual file data exists. This means you can for example load assets straight from disk in debug builds, and `#load`/`#load_directory` the files in web builds.
+
+The usage looks like this:
+- `vfs.make()` initializes an empty FS, ideally with your arena allocator
+- `vfs.add_*` registers file byte slices to a particular file name
+- `vfs.read_file()` gives you the file data.
+
+Eventually, other RAVN packages should support VFS directly, as an alternative to `load_from_path`-like procedures that load from the OS.
+
+See the triangle example for a basic VFS usage for loading shaders.
+
 ## Procedures
 
 ### [vfs.odin](vfs/vfs.odin)
 
 ```odin
+// Initializes an empty file system. It is recommended to use an arena-based allocator.
 make(allocator := context.allocator) -> VFS
 
 // Checks if a file exists

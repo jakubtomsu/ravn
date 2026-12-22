@@ -8,7 +8,7 @@ import sdl "vendor:sdl3"
 import "core:math"
 import "core:slice"
 
-when gpu.BACKEND == gpu.BACKEND_WGPU {
+when gpu.BACKEND == .WGPU {
     SHADER_TARGET :: shaderc.Target.WGSL
 } else {
     SHADER_TARGET :: shaderc.Target.DXBC

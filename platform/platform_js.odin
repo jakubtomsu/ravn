@@ -16,7 +16,7 @@ import "core:sys/wasm/js"
 import "core:log"
 import "core:unicode/utf8"
 
-#assert(BACKEND == BACKEND_JS)
+#assert(BACKEND == .JS)
 
 _CANVAS_ID :: "ravn-canvas"
 _CANVAS_SELECTOR :: "#" + _CANVAS_ID

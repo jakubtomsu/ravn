@@ -24,8 +24,6 @@ _ :: time
 _ :: os
 _ :: dynlib
 
-BACKEND_SDL3 :: "SDL3"
-
 when BACKEND == .SDL3 {
 
     _State :: struct {
