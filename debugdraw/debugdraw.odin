@@ -180,11 +180,11 @@ init :: proc(
     vert_vs_bin: []byte
     shape_vs_bin: []byte
 
-    when gpu.BACKEND == gpu.BACKEND_D3D11 {
+    when gpu.BACKEND == .D3D11 {
         main_ps_bin     = #load("data/main.ps.dxbc")
         vert_vs_bin     = #load("data/vert.vs.dxbc")
         shape_vs_bin    = #load("data/shape.vs.dxbc")
-    } else when gpu.BACKEND == gpu.BACKEND_WGPU {
+    } else when gpu.BACKEND == .WGPU {
         main_ps_bin     = #load("data/main.ps.wgsl")
         vert_vs_bin     = #load("data/vert.vs.wgsl")
         shape_vs_bin    = #load("data/shape.vs.wgsl")

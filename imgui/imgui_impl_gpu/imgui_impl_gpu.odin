@@ -61,11 +61,11 @@ init :: proc(target_format: gpu.Texture_Format = .Swapchain, allocator := contex
     vs_bin: []byte
     ps_bin: []byte
 
-    switch gpu.BACKEND {
-    case gpu.BACKEND_D3D11:
+    #partial switch gpu.BACKEND {
+    case .D3D11:
         vs_bin = #load("main.vs.slang.dxbc")
         ps_bin = #load("main.ps.slang.dxbc")
-    case gpu.BACKEND_WGPU:
+    case .WGPU:
         vs_bin = #load("main.vs.slang.wgsl")
         ps_bin = #load("main.ps.slang.wgsl")
     case:

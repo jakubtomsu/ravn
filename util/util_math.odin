@@ -9,11 +9,13 @@ import "base:intrinsics"
 
 quat_angle_axis :: linalg.quaternion_angle_axis_f32
 
+// Convert degrees to radians
 @(require_results)
 deg :: #force_inline proc "contextless" (degrees: f32) -> (radians: f32) {
     return degrees * math.RAD_PER_DEG
 }
 
+// Linear interpolation
 @(require_results)
 lerp :: proc "contextless" (a, b: $T, t: f32) -> T where !intrinsics.type_is_quaternion(T) {
     return a * (1 - t) + b * t
