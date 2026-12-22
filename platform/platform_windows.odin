@@ -62,7 +62,7 @@ _WIN32_IS_HIGH_SURROGATE :: proc(wch: windows.wchar_t) -> bool { return wch >= _
 _WIN32_IS_LOW_SURROGATE  :: proc(wch: windows.wchar_t) -> bool { return wch >= _WIN32_LOW_SURROGATE_START   && wch <= _WIN32_LOW_SURROGATE_END }
 
 
-when BACKEND == BACKEND_WINDOWS {
+when BACKEND == .Windows {
 
     _State :: struct {
         last_mouse_wparam:      windows.WPARAM,

@@ -26,7 +26,7 @@ _ :: dynlib
 
 BACKEND_SDL3 :: "SDL3"
 
-when BACKEND == BACKEND_SDL3 {
+when BACKEND == .SDL3 {
 
     _State :: struct {
         cursor_icons:   [Cursor_Icon]^sdl3.Cursor,

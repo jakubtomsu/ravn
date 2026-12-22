@@ -3,7 +3,7 @@
 // This can be a starting point when writing a new backend from scratch.
 package ravn_platform
 
-when BACKEND == BACKEND_DUMMY {
+when BACKEND == .Dummy {
 
     _State :: struct { _: u8 }
     _Window :: struct { _: u8 }

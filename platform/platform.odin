@@ -7,21 +7,24 @@ import "base:runtime"
 
 BACKEND :: #config(PLATFORM_BACKEND, DEFAULT_BACKEND)
 
-BACKEND_DUMMY :: "Dummy"
-BACKEND_WINDOWS :: "Windows"
-BACKEND_JS :: "JS"
+Backend :: enum {
+    Dummy = 0,
+    Windows,
+    SDL3,
+    JS,
+}
 
 when ODIN_OS == .Windows {
-    DEFAULT_BACKEND :: BACKEND_WINDOWS
+    DEFAULT_BACKEND :: Backend.Windows
 } else when ODIN_OS == .JS {
-    DEFAULT_BACKEND :: BACKEND_JS
+    DEFAULT_BACKEND :: Backend.JS
 } else when ODIN_OS == .Linux {
-    DEFAULT_BACKEND :: BACKEND_SDL3
+    DEFAULT_BACKEND :: Backend.SDL3
 } else when ODIN_OS == .Darwin {
-    DEFAULT_BACKEND :: BACKEND_SDL3
+    DEFAULT_BACKEND :: Backend.SDL3
 } else {
     #panic("Platform not supported")
-    DEFAULT_BACKEND :: BACKEND_DUMMY
+    DEFAULT_BACKEND :: .DUMMY
 }
 
 SEPARATOR :: "\\" when ODIN_OS == .Windows else "/"
