@@ -40,7 +40,11 @@ main :: proc() {
     }
     defer shutdown()
 
-    opts := DEFAULT_OPTIONS
+    opts := Options{
+        target = DEFAULT_TARGET,
+        include_proc = os_fs_include_proc,
+        include_dirs = {"."},
+    }
     opts.release = args.release
     opts.stage = args.stage
 

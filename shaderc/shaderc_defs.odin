@@ -1,8 +1,6 @@
 #+vet explicit-allocators shadowing style
 package ravn_shaderc
 
-import "base:runtime"
-
 when ODIN_OS == .Windows {
     DEFAULT_TARGET :: Target.DXBC
 } else {

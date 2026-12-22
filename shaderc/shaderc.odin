@@ -5,21 +5,15 @@ package ravn_shaderc
 import "core:log"
 import "core:strings"
 import "core:os"
+import "core:fmt"
 import "base:runtime"
+import "../vfs"
 
 _state: ^State
 
 State :: struct {
     slang:      _Slang_State,
     allocator:  runtime.Allocator,
-}
-
-DEFAULT_OPTIONS :: Options{
-    target = DEFAULT_TARGET,
-    include_proc = file_system_include_proc,
-    include_dirs = {
-        ".",
-    },
 }
 
 @(require_results)
@@ -65,7 +59,7 @@ compile :: proc {
 
 compile_from_path :: proc(
     path:       string,
-    opts:       Options = DEFAULT_OPTIONS,
+    opts:       Options,
     allocator   := context.allocator,
     loc         := #caller_location,
 ) -> (result: []byte, ok: bool) {
@@ -76,6 +70,22 @@ compile_from_path :: proc(
     }
     return compile_from_source(path, string(data), opts, allocator = allocator)
 }
+
+compile_from_vfs :: proc(
+    fs:         vfs.VFS,
+    path:       string,
+    opts:       Options,
+    allocator   := context.allocator,
+    loc         := #caller_location,
+) -> (result: []byte, ok: bool) {
+    source, source_ok := vfs.read_file(fs, path)
+    if !ok {
+        log.error("Failed to read shader file from VFS")
+        return {}, false
+    }
+    return compile_from_source(path, string(source), opts, allocator = allocator)
+}
+
 
 get_path_stage :: proc(path: string) -> Stage {
     if strings.contains(path, ".vs.") {
@@ -91,7 +101,7 @@ get_path_stage :: proc(path: string) -> Stage {
 compile_from_source :: proc(
     name:       string,
     source:     string,
-    opts:       Options = DEFAULT_OPTIONS,
+    opts:       Options,
     allocator   := context.allocator,
     loc         := #caller_location,
 ) -> (result: []byte, ok: bool) {
@@ -146,7 +156,7 @@ compile_from_source :: proc(
     return result, true
 }
 
-file_system_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string, bool) {
+os_fs_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string, bool) {
     if data, err := os.read_entire_file_from_path(path, allocator = context.temp_allocator); err == nil {
         return string(data), true
     }
@@ -161,5 +171,15 @@ file_system_include_proc : Include_Proc : proc(path: string, opts: Options) -> (
 
     dirs := opts.include_dirs
     log.errorf("Include not found: path=%q\n\tinclude_dirs=%v", path, dirs[:])
+    return "", false
+}
+
+vfs_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string, bool) {
+    fs := cast(^vfs.VFS)opts.user
+    for dir in opts.include_dirs {
+        actual_path := fmt.tprintf("%s/%s", dir, path)
+        data := vfs.read_file(fs^, actual_path) or_continue
+        return string(data), true
+    }
     return "", false
 }

@@ -3,8 +3,8 @@
 Abstracts interface to slang and d3dcompiler.
 
 ## Setup
-- Windows: copy `slang-compiler.dll` into your project
-- Linux: copy `libslang-compiler.so.*` as `libslang.so` into your project.
+- Windows: copy `slang-compiler.dll` into your project or make sure it's in your path
+- Linux: copy `libslang-compiler.so.*` as `libslang.so` into your project or make sure it's in your path
 
 ## Commandline Tool
 
