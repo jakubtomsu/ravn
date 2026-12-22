@@ -19,8 +19,7 @@ _ :: dxgi
 // https://www.gamedevs.org/uploads/efficient-buffer-management.pdf
 // TODO: all input constraints must be spelled out at the top if each proc in gpu.odin.
 
-when BACKEND == BACKEND_D3D11 {
-
+when BACKEND == .D3D11 {
     _SAMPLER_CACHE_BUCKET :: 8
     _RASTERIZER_CACHE_BUCKET :: 8
     _BLEND_CACHE_BUCKET :: 32

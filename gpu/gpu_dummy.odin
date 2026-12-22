@@ -11,7 +11,7 @@ _ :: base
 // Everything *must compile* on all targets, but won't run (by design)
 // This can be a starting point when writing a new backend from scratch.
 
-when BACKEND == BACKEND_DUMMY {
+when BACKEND == .Dummy {
 
     _State :: struct { _: u8 }
     _Graphics_Pipeline_State :: struct { _: u8 }

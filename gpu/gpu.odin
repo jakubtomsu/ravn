@@ -10,19 +10,21 @@ RELEASE :: #config(GPU_RELEASE, base.RELEASE)
 
 BACKEND :: #config(GPU_BACKEND, DEFAULT_BACKEND)
 
-BACKEND_D3D11 :: "D3D11"
-BACKEND_WGPU :: "WGPU"
-BACKEND_DUMMY :: "Dummy"
+Backend :: enum {
+    Dummy = 0,
+    D3D11,
+    WGPU,
+}
 
 when ODIN_OS == .Windows {
-    DEFAULT_BACKEND :: BACKEND_D3D11
+    DEFAULT_BACKEND :: Backend.D3D11
 } else when ODIN_OS == .JS {
-    DEFAULT_BACKEND :: BACKEND_WGPU
+    DEFAULT_BACKEND :: Backend.WGPU
 } else when ODIN_OS == .Linux || ODIN_OS == .Darwin {
-    DEFAULT_BACKEND :: BACKEND_WGPU
+    DEFAULT_BACKEND :: Backend.WGPU
 } else {
     #panic("Platform not supported")
-    DEFAULT_BACKEND :: BACKEND_DUMMY
+    DEFAULT_BACKEND :: Backend.DUMMY
 }
 
 // If you ever hit the pipeline limit it's probably a good idea to investigate

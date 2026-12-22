@@ -13,7 +13,7 @@ _ :: runtime
 _ :: intrinsics
 _ :: log
 
-when BACKEND == BACKEND_WGPU {
+when BACKEND == .WGPU {
 
     _WGPU_CALLBACK_MODE: wgpu.CallbackMode: .AllowProcessEvents
     _WGPU_COPY_BYTES_PER_ROW_ALIGNMENT :: 256
