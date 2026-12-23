@@ -46,6 +46,7 @@ compile :: proc(pkg, pkg_name: string, version: int) -> bool {
         log.errorf("Hot reload output already exists: %s", path)
         return false
     }
+
     state, stdout, stderr, err := os.process_exec({command = {
         ODIN_EXE, "build", pkg,
         fmt.tprintf("-out:%s", path),
@@ -65,10 +66,12 @@ compile :: proc(pkg, pkg_name: string, version: int) -> bool {
         log.errorf("Failed to run Odin compiler: %v", err)
         return false
     }
+
     if state.exit_code != 0 {
         log.errorf("Odin compiler failed with exit code %i", state.exit_code)
         return false
     }
+
     return true
 }
 

@@ -26,7 +26,7 @@ main :: proc() {
         dir, err := os.get_working_directory(context.temp_allocator)
         if err != nil {
             log.error("Could not get current working directory. Try providing an explicit package path")
-            pause_and_exit()
+            os.exit(1)
         }
         pkg_name = dir
     }
@@ -57,15 +57,15 @@ main :: proc() {
 
     if !compile(args.path, pkg_name, target_version) {
         log.error("Failed to compile")
-        pause_and_exit()
+        os.exit(1)
     }
 
     if args.run {
         log.infof("Running %q ...", pkg_name)
-    
+
         if !run(pkg_name) {
             log.error("Failed to run")
-            pause_and_exit()
+            os.exit(1)
         }
     }
 
