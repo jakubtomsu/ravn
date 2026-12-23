@@ -23,7 +23,7 @@ Backend :: enum {
 when ODIN_OS == .Windows {
     BACKEND_DEFAULT :: Backend.WASAPI
 } else when ODIN_OS == .JS {
-    BACKEND_DEFAULT :: Backend.WEBAUDIO
+    BACKEND_DEFAULT :: Backend.WebAudio
 } else when ODIN_OS == .Linux || ODIN_OS == .Darwin {
     BACKEND_DEFAULT :: Backend.SDL3
 } else {
