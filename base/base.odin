@@ -29,6 +29,10 @@ is_finite_vec :: #force_inline proc(v: [$N]f32) -> bool {
     return res
 }
 
+hash_u32 :: hash_murmurhash32_mix32
+hash_u64 :: hash_splittable64
+hash_bytes :: hash_fnv64a
+
 @(require_results)
 hash_fnv64a :: proc "contextless" (data: []byte, seed: u64) -> u64 {
     h: u64 = seed

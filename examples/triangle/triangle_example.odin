@@ -14,7 +14,7 @@ import "../../vfs"
 // Only required for test infrastructure in ravn repo. Ignore in your own code.
 EXPORT :: #config(EXPORT, true)
 
-state: State
+state: ^State
 
 State :: struct {
     window: platform.Window,
@@ -46,6 +46,8 @@ main :: proc() {
 init :: proc() {
     context.logger = log.create_console_logger()
     context.assertion_failure_proc = trace.assertion_failure_proc
+    
+    state = new(State)
     state.ctx = context
 
     platform.init()
@@ -78,6 +80,13 @@ init :: proc() {
 shutdown :: proc() {
     gpu.shutdown()
     platform.shutdown()
+}
+
+@(export = EXPORT)
+hotreload :: proc "contextless" (data: ^State) -> (result: ^State) {
+    result = state
+    state = data
+    return result
 }
 
 @(export = EXPORT)

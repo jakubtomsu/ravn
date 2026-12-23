@@ -32,4 +32,5 @@ main :: proc() {
 @(require) import debugdraw_example "debugdraw"
 @(require) import imgui_example "imgui"
 @(require) import triangle_example "triangle"
+@(require) import hot_simple_example "hot_simple"
 @(require) import triangle_gpu_sdl3_example "triangle_gpu_sdl3"
