@@ -99,7 +99,7 @@ main :: proc() {
         os.exit(1)
     }
 
-    _write_file(fmt.tprintf("%s/ravn_webaudio.js", args.out), #load("../audio/ravn_webaudio_processor.js"))
+    _write_file(fmt.tprintf("%s/ravn_webaudio_processor.js", args.out), #load("../audio/ravn_webaudio_processor.js"))
 
     html := HTML
     html, _ = strings.replace_all(html, "__max_mem_pages", fmt.tprintf("%d", MAX_PAGES))
