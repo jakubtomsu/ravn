@@ -281,7 +281,7 @@ init :: proc(
         pip_desc := base_pip_desc
         pip_desc.topo = .Triangles
         pip_desc.vs = _state.shape_vs
-        pip_desc.cull = .Front
+        pip_desc.cull = .Back
         pip_desc.vertex_layouts = {
             0 = gpu.make_vertex_layout(Shape_Vertex, .Vertex),
             1 = gpu.make_vertex_layout(Shape_Instance, .Instance),
