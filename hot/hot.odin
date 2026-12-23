@@ -121,11 +121,15 @@ find_latest_dll :: proc(pkg_name: string) -> (result: File, ok: bool) {
 }
 
 run :: proc(pkg_name: string) -> bool {
+    log.debugf("Looking for %q lib...", pkg_name)
+
     initial, found := find_latest_dll(pkg_name)
     if !found {
         log.errorf("Couldn't find initial lib for package %s", pkg_name)
         return false
     }
+
+    log.debugf("Loading lib %q version %i", initial.path, initial.version)
 
     module, loaded := load_module(initial.path)
     if !loaded {
@@ -153,6 +157,8 @@ run :: proc(pkg_name: string) -> bool {
         if !found_new_file || new_file.version <= current_version {
             continue
         }
+
+        log.debugf("Loading lib %q version %i", new_file.path, new_file.version)
 
         new_module, new_ok := load_module(new_file.path)
         if !new_ok {
