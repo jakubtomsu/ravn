@@ -47,7 +47,6 @@ init :: proc() {
     context.logger = log.create_console_logger()
     context.assertion_failure_proc = trace.assertion_failure_proc
     
-    state = new(State)
     state.ctx = context
 
     platform.init()
@@ -56,9 +55,6 @@ init :: proc() {
 
     fs := vfs.make(context.temp_allocator)
     vfs.add_const_dir(&fs, #load_directory("."))
-    for k, v in fs.files {
-        log.info(k, len(v))
-    }
 
     ps: gpu.Shader_Handle; util.load_shader(&ps, fs, "triangle.ps.slang") or_else panic("shader")
     vs: gpu.Shader_Handle; util.load_shader(&vs, fs, "triangle.vs.slang") or_else panic("shader")
@@ -83,15 +79,17 @@ shutdown :: proc() {
 }
 
 @(export = EXPORT)
-hotreload :: proc "contextless" (data: ^State) -> (result: ^State) {
-    result = state
-    state = data
-    return result
+hotreload :: proc "contextless" (new: ^State) -> (old: ^State, h: u64) {
+    h = util.hash_type(State)
+    old = state
+    state = new
+    return
 }
 
 @(export = EXPORT)
 step :: proc(delta64: f64) -> (keep_going: bool) {
-    if state.ctx == {} {
+    if state == nil {
+        state = new(State)
         init()
     }
 

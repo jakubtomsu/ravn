@@ -10,11 +10,12 @@ import "../../debugdraw"
 import "../../gpu"
 import "../../platform"
 import "../../input"
+import "../../util"
 
 // Only required for test infrastructure in ravn repo. Ignore in your own code.
 EXPORT :: #config(EXPORT, true)
 
-state: State
+state: ^State
 
 State :: struct {
     ctx:        runtime.Context,
@@ -65,8 +66,17 @@ init :: proc() {
 }
 
 @(export = EXPORT)
+hotreload :: proc "contextless" (new: ^State) -> (old: ^State, h: u64) {
+    h = util.hash_type(State)
+    old = state
+    state = new
+    return
+}
+
+@(export = EXPORT)
 step :: proc(delta64: f64) -> (keep_going: bool) {
-    if state.ctx == {} {
+    if state == nil {
+        state = new(State)
         init()
     }
 
