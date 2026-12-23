@@ -11,6 +11,7 @@ import "../gpu"
 ENABLED :: #config(DEBUGDRAW_ENABLED, true)
 LANES :: 32
 
+@(export, link_name = "_ravn_debugdraw_state")
 _state: ^State
 
 // Buffers share the actual GPU draw elem buffer and pipeline based on layout.

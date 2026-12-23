@@ -34,6 +34,7 @@ Button :: platform.Button
 Gamepad_Button :: platform.Gamepad_Button
 Gamepad_Axis :: platform.Gamepad_Axis
 
+@(export, link_name = "_ravn_input_state")
 _state: ^State
 
 State :: struct {

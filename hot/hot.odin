@@ -18,10 +18,21 @@ when ODIN_OS == .Windows {
     DLL_EXT :: ".so"
 }
 
+Patch_Pointer_ID :: enum {
+    _ravn_audio_state,
+    _ravn_coll_state,
+    _ravn_debugdraw_state,
+    _ravn_gpu_state,
+    _ravn_input_state,
+    _ravn_platform_state,
+    _ravn_shaderc_state,
+}
+
 Module :: struct #all_or_none {
-    lib:        dynlib.Library,
-    step:       proc "contextless" (f64) -> bool,
-    hotreload:  proc "contextless" (rawptr) -> (rawptr, u64),
+    lib:            dynlib.Library,
+    step:           proc "contextless" (f64) -> bool,
+    hotreload:      proc "contextless" (rawptr) -> (rawptr, u64),
+    patch_ptrs:     [Patch_Pointer_ID]^rawptr,
 }
 
 File :: struct {
@@ -35,7 +46,12 @@ compile :: proc(pkg, pkg_name: string, version: int) -> bool {
         log.errorf("Hot reload output already exists: %s", path)
         return false
     }
-    state, stdout, stderr, err := os.process_exec({command = {ODIN_EXE, "build", pkg, fmt.tprintf("-out:%s", path), "-debug", "-build-mode:dll"}}, allocator = context.temp_allocator)
+    state, stdout, stderr, err := os.process_exec({command = {
+        ODIN_EXE, "build", pkg,
+        fmt.tprintf("-out:%s", path),
+        "-debug", "-build-mode:dll",
+        "-o:minimal",
+    }}, allocator = context.temp_allocator)
 
     if stdout != nil {
         fmt.println(string(stdout))
@@ -167,6 +183,11 @@ run :: proc(pkg_name: string) -> bool {
             return false
         }
 
+        // Patch state pointers
+        for id in Patch_Pointer_ID {
+            new_module.patch_ptrs[id]^ = module.patch_ptrs[id]^
+        }
+
         module = new_module
         current_version = new_file.version
     }
@@ -212,10 +233,20 @@ load_module :: proc(path: string) -> (result: Module, ok: bool) {
     assert(step_ptr != nil)
     assert(hotreload_ptr != nil)
 
+    patch_ptrs: [Patch_Pointer_ID]^rawptr
+    for id in Patch_Pointer_ID {
+        name := fmt.tprint(id)
+        state_ptr, state_ok := dynlib.symbol_address(lib, name)
+        if state_ok {
+            patch_ptrs[id] = cast(^rawptr)state_ptr
+        }
+    }
+
     return Module{
         lib = lib,
         step = auto_cast step_ptr,
         hotreload = auto_cast hotreload_ptr,
+        patch_ptrs = patch_ptrs,
     }, true
 }
 

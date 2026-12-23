@@ -32,6 +32,7 @@ Layer_Mask :: [4]u64
 
 ID :: u64
 
+@(export, link_name = "_ravn_coll_state")
 _state: ^State
 
 State :: struct #align(4096) {

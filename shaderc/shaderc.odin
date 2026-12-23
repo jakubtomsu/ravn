@@ -9,6 +9,7 @@ import "core:fmt"
 import "base:runtime"
 import "../vfs"
 
+@(export, link_name = "_ravn_shaderc_state")
 _state: ^State
 
 State :: struct {

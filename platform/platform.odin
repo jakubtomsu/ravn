@@ -33,6 +33,7 @@ EVENT_QUEUE_SIZE :: 256
 MAX_CORE_INFO :: 256
 MAX_GAMEPADS :: 4
 
+@(export, link_name = "_ravn_platform_state")
 _state: ^State
 
 State :: struct {

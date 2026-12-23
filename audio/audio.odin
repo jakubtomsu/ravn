@@ -44,6 +44,7 @@ Resource_Handle :: distinct base.Handle
 Sound_Handle :: distinct base.Handle
 QOA_Stream_Handle :: distinct base.Handle
 
+@(export, link_name = "_ravn_audio_state")
 _state: ^State
 
 State :: struct #align(4096) {

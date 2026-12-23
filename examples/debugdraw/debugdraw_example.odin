@@ -25,7 +25,7 @@ State :: struct {
 }
 
 main :: proc() {
-    if ODIN_OS != .JS {
+    if ODIN_BUILD_MODE == .Executable && ODIN_OS != .JS {
         prev_tick := time.tick_now()
         for {
             curr_tick := time.tick_now()

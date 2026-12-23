@@ -67,7 +67,7 @@ Resource_Handle :: distinct base.Handle
 Bind_Layout_Handle :: distinct base.Handle
 Bind_Group_Handle :: distinct base.Handle
 
-// Holds all global state.
+@(export, link_name = "_ravn_gpu_state")
 _state: ^State
 
 State :: struct #align(4096) {
