@@ -185,6 +185,9 @@ run :: proc(pkg_name: string) -> bool {
 
         // Patch state pointers
         for id in Patch_Pointer_ID {
+            if new_module.patch_ptrs[id] == nil || module.patch_ptrs[id] == nil {
+                continue
+            }
             new_module.patch_ptrs[id]^ = module.patch_ptrs[id]^
         }
 
