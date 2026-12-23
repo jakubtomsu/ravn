@@ -1206,9 +1206,7 @@ resize_swapchain :: proc(window: rawptr, size: [2]i32) -> (ok: bool) {
     assert(_state != nil)
     assert(!_state.in_frame)
     assert(_state.has_swapchain, "Cannot resize swapchain in headless mode")
-    assert(size.x > 0, "Swapchain must be non-zero width")
-    assert(size.y > 0, "Swapchain must be non-zero height")
-    if size == _state.swapchain_size {
+    if size == _state.swapchain_size || size.x <= 0 || size.y <= 0 {
         return true
     }
     _state.swapchain_size = size
