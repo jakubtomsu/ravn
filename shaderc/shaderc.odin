@@ -80,7 +80,7 @@ compile_from_vfs :: proc(
     loc         := #caller_location,
 ) -> (result: []byte, ok: bool) {
     source, source_ok := vfs.read_file(fs, path)
-    if !ok {
+    if !source_ok {
         log.error("Failed to read shader file from VFS")
         return {}, false
     }
@@ -118,6 +118,10 @@ compile_from_source :: proc(
 
     if opts.stage == .Invalid {
         opts.stage = get_path_stage(name)
+    }
+
+    if len(opts.include_dirs) == 0 {
+        opts.include_dirs = {"."}
     }
 
     assert(opts.stage != .Invalid, "You must specify shader stage")
@@ -171,17 +175,22 @@ os_fs_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string
     }
 
     dirs := opts.include_dirs
-    log.errorf("Include not found: path=%q\n\tinclude_dirs=%v", path, dirs[:])
+    log.errorf("Include not found: path=%q, include_dirs=%v", path, dirs[:])
     return "", false
 }
 
 // To use, the options 'user' pointer param must be configured to the VFS.
 vfs_include_proc : Include_Proc : proc(path: string, opts: Options) -> (string, bool) {
     fs := cast(^vfs.VFS)opts.include_data
+    assert(fs != nil)
+    
     for dir in opts.include_dirs {
         actual_path := fmt.tprintf("%s/%s", dir, path)
         data := vfs.read_file(fs^, actual_path) or_continue
         return string(data), true
     }
+
+    dirs := opts.include_dirs
+    log.errorf("Include not found: path=%q, include_dirs=%v", path, dirs[:])
     return "", false
 }
