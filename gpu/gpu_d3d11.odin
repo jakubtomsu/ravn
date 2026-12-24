@@ -42,6 +42,7 @@ when BACKEND == .D3D11 {
         allow_tearing:          bool,
 
         prev_graphics_pip:      Graphics_Pipeline_State,
+        prev_graphics_pip_valid:bool,
         prev_compute_pip:       Compute_Pipeline_State,
         depth_stencils:         [dynamic; _MAX_DEPTH_STENCILS]_Depth_Stencil_State,
         samplers:               [dynamic; _MAX_SAMPLERS]_Sampler_State,
@@ -1239,6 +1240,7 @@ when BACKEND == .D3D11 {
 
     _end_graphics_pass :: proc() {
         _state.prev_graphics_pip = {}
+        _state.prev_graphics_pip_valid = false
         _unbind_cs_rw_resources()
         _state.device_context->IASetInputLayout(nil)
         _unbind_vertex_buffers()
@@ -1287,34 +1289,34 @@ when BACKEND == .D3D11 {
     }
 
     _set_graphics_pipeline :: proc(pip: ^Graphics_Pipeline_State) {
-        if pip.desc.topo != _state.prev_graphics_pip.desc.topo {
+        if !_state.prev_graphics_pip_valid || pip.desc.topo != _state.prev_graphics_pip.desc.topo {
             _state.device_context->IASetPrimitiveTopology(_d3d11_topology(pip.desc.topo))
         }
 
-        if pip.blend != _state.prev_graphics_pip.blend {
+        if !_state.prev_graphics_pip_valid || pip.blend != _state.prev_graphics_pip.blend {
             _state.device_context->OMSetBlendState(pip.blend, BlendFactor = nil, SampleMask = 0xffff_ffff)
         }
 
-        if pip.rasterizer != _state.prev_graphics_pip.rasterizer {
+        if !_state.prev_graphics_pip_valid || pip.rasterizer != _state.prev_graphics_pip.rasterizer {
             _state.device_context->RSSetState(pip.rasterizer)
         }
 
-        if pip.depth_stencil != _state.prev_graphics_pip.depth_stencil {
+        if !_state.prev_graphics_pip_valid || pip.depth_stencil != _state.prev_graphics_pip.depth_stencil {
             _state.device_context->OMSetDepthStencilState(pip.depth_stencil, 0)
         }
 
-        if pip.input_layout != _state.prev_graphics_pip.input_layout {
+        if !_state.prev_graphics_pip_valid || pip.input_layout != _state.prev_graphics_pip.input_layout {
             _state.device_context->IASetInputLayout(pip.input_layout)
         }
 
-        if pip.desc.vs != _state.prev_graphics_pip.desc.vs {
+        if !_state.prev_graphics_pip_valid || pip.desc.vs != _state.prev_graphics_pip.desc.vs {
             if shader, shader_ok := _get_shader(pip.desc.vs); shader_ok {
                 assert(shader.kind == .Vertex)
                 _set_shader(shader^)
             }
         }
 
-        if pip.desc.ps != _state.prev_graphics_pip.desc.ps {
+        if !_state.prev_graphics_pip_valid || pip.desc.ps != _state.prev_graphics_pip.desc.ps {
             if shader, shader_ok := _get_shader(pip.desc.ps); shader_ok {
                 assert(shader.kind == .Pixel)
                 _set_shader(shader^)
@@ -1322,6 +1324,7 @@ when BACKEND == .D3D11 {
         }
 
         _state.prev_graphics_pip = pip^
+        _state.prev_graphics_pip_valid = true
         _d3d11_messages()
     }
 
