@@ -541,7 +541,10 @@ when BACKEND == .D3D11 {
 
         _d3d11_blend_desc :: proc(desc: Blend_Desc) -> d3d11.RENDER_TARGET_BLEND_DESC {
             if desc == {} {
-                return d3d11.RENDER_TARGET_BLEND_DESC{BlendEnable = false}
+                return d3d11.RENDER_TARGET_BLEND_DESC{
+                    BlendEnable             = false,
+                    RenderTargetWriteMask   = u8(transmute(u32)d3d11.COLOR_WRITE_ENABLE_ALL),
+                }
             }
             return d3d11.RENDER_TARGET_BLEND_DESC{
                 BlendEnable             = true,
