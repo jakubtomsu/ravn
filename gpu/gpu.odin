@@ -1381,8 +1381,8 @@ end_graphics_pass :: proc() {
     _state.encoder = {}
 }
 
-// constants_indices: specify index of which constant to use, per each bound constant buffer.
-set_bind_group :: proc(#any_int slot: int, handle: Bind_Group_Handle, constants_indices: []u32 = nil) {
+// consts_indices: specify index of which constant to use, per each bound constant buffer.
+set_bind_group :: proc(#any_int slot: int, handle: Bind_Group_Handle, consts_indices: []u32 = nil) {
     assert(_state != nil)
     bind_group, bind_group_ok := _get_bind_group(handle)
     assert(bind_group_ok)
@@ -1391,9 +1391,9 @@ set_bind_group :: proc(#any_int slot: int, handle: Bind_Group_Handle, constants_
     base.assert_id(bind_group.id, handle != {})
     base.assert_id(bind_group.id, slot >= 0)
     base.assert_id(bind_group.id, slot < MAX_PIPELINE_BIND_GROUPS)
-    base.assert_id(bind_group.id, len(constants_indices) <= len(bind_group.consts), "Too many constants indices")
+    base.assert_id(bind_group.id, len(consts_indices) <= len(bind_group.consts), "Too many constants indices")
 
-    for index, i in constants_indices {
+    for index, i in consts_indices {
         cbuf, cbuf_ok := _get_resource(bind_group.consts[i])
         base.assert_id(bind_group.id, cbuf_ok)
         base.assert_id(bind_group.id, cbuf.kind == .Constants)
@@ -1402,7 +1402,7 @@ set_bind_group :: proc(#any_int slot: int, handle: Bind_Group_Handle, constants_
 
     offsets: [MAX_BIND_GROUP_CONSTANTS]u32
 
-    for index, i in constants_indices {
+    for index, i in consts_indices {
         offsets[i] = index * u32(bind_group.consts_sizes[i])
         base.assert_id(bind_group.id, offsets[i] % CONSTANTS_ALIGN == 0)
     }

@@ -6,7 +6,7 @@
 - [audio](#audio) - 59 procedures
 - [qoa](#qoa) - 17 procedures
 - [audio_wav](#audio_wav) - 5 procedures
-- [base](#base) - 60 procedures
+- [base](#base) - 63 procedures
 - [bvh](#bvh) - 20 procedures
 - [coll](#coll) - 49 procedures
 - [debugdraw](#debugdraw) - 34 procedures
@@ -21,7 +21,7 @@
 - [platform](#platform) - 28 procedures
 - [scene](#scene) - 19 procedures
 - [shaderc](#shaderc) - 11 procedures
-- [util](#util) - 71 procedures
+- [util](#util) - 72 procedures
 - [vfs](#vfs) - 8 procedures
 
 # AUDIO
@@ -185,7 +185,10 @@ is_finite_f32(x: f32) -> bool
 
 is_finite_vec(v: [$N]f32) -> bool
 hash_fnv64a(data: []byte, seed: u64) -> u64
+hash_fnv64a(data: []byte, seed: u64) -> u64
 hash_murmurhash32_mix32(x: u32) -> u32
+hash_murmurhash32_mix32(x: u32) -> u32
+hash_splittable64(x: u64) -> u64
 hash_splittable64(x: u64) -> u64
 ```
 
@@ -786,8 +789,8 @@ scope_graphics_pass(name: string, desc: Graphics_Pass_Desc, loc := #caller_locat
 begin_graphics_pass(name: string, desc: Graphics_Pass_Desc, loc := #caller_location)
 end_graphics_pass()
 
-// constants_indices: specify index of which constant to use, per each bound constant buffer.
-set_bind_group(#any_int slot: int, handle: Bind_Group_Handle, constants_indices: []u32 = nil)
+// consts_indices: specify index of which constant to use, per each bound constant buffer.
+set_bind_group(#any_int slot: int, handle: Bind_Group_Handle, consts_indices: []u32 = nil)
 
 set_vertex_buffer(slot: int, handle: Resource_Handle, #any_int offset: int = 0)
 set_index_buffer(handle: Resource_Handle, format: Index_Format, #any_int offset: int = 0)
@@ -796,7 +799,9 @@ scope_compute_pass(name: string, loc := #caller_location) -> bool
 begin_compute_pass(name: string, loc := #caller_location)
 end_compute_pass()
 set_compute_pipeline(handle: Compute_Pipeline_Handle)
-update_constants(handle: Resource_Handle, data: []byte, loc := #caller_location)
+
+// Constant updates are realized at final queue submits at frame end. This means
+update_constants(handle: Resource_Handle, data: []byte, offset := 0, loc := #caller_location)
 
 // "buffers" can be multiple separate slices of CPU memory, written consecutively to the GPU memory.
 update_buffer(handle: Resource_Handle, offset := 0, buffers: ..[]byte, loc := #caller_location) -> bool
@@ -1181,6 +1186,12 @@ rune_to_cp437(r: rune) -> u8
 
 // CP437 -> Unicode. Use when iterating over encoded text to print it.
 cp437_to_rune(ch: u8) -> rune
+```
+
+### [util_hot.odin](util/util_hot.odin)
+
+```odin
+hash_type($T: typeid) -> u64
 ```
 
 ### [util_math.odin](util/util_math.odin)
