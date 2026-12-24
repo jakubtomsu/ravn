@@ -1395,19 +1395,19 @@ when BACKEND == .D3D11 {
         _d3d11_messages()
     }
 
-    _update_constants :: proc(res: ^Resource_State, data: []byte) {
+    _update_constants :: proc(res: ^Resource_State, data: []byte, offset: int = 0) {
         mapped: d3d11.MAPPED_SUBRESOURCE
         if !_d3d11_check(res.id, _state.device_context->Map(
             res.buf,
             Subresource = 0,
-            MapType = .WRITE_DISCARD,
+            MapType = .WRITE_NO_OVERWRITE,
             MapFlags = {},
             pMappedResource = &mapped,
         )) {
             return
         }
 
-        runtime.mem_copy_non_overlapping(mapped.pData, raw_data(data), len(data))
+        runtime.mem_copy_non_overlapping(rawptr(uintptr(mapped.pData) + uintptr(offset)), raw_data(data), len(data))
 
         _state.device_context->Unmap(res.buf, 0)
     }

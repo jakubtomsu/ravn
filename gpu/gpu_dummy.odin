@@ -62,7 +62,7 @@ when BACKEND == .Dummy {
     _set_vertex_buffer :: proc(slot: int, res: ^Resource_State, offset: int) { dummy() }
     _set_index_buffer :: proc(res: ^Resource_State, format: Index_Format, offset: int) { dummy() }
 
-    _update_constants :: proc(res: ^Resource_State, data: []u8) { dummy() }
+    _update_constants :: proc(res: ^Resource_State, data: []u8, offset: int) { dummy() }
     _update_buffer :: proc(res: ^Resource_State, offset: int, buffers: [][]u8) { dummy() }
     _update_texture :: proc(res: ^Resource_State, data: []byte, size, offset: [3]i32) { dummy() }
 

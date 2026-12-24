@@ -1504,7 +1504,12 @@ set_compute_pipeline :: proc(handle: Compute_Pipeline_Handle) {
     _set_compute_pipeline(pip)
 }
 
-update_constants :: proc(handle: Resource_Handle, data: []byte, loc := #caller_location) {
+// Constant updates are realized at final queue submits at frame end. This means
+// render passes see the final version of the buffer, not intermediate writes.
+// The recommended approach is to do one big update at frame start/end, and use
+// multi-constant buffers for any dynamic selection for graphics passes.
+// Updating over the same bytes twice silently overwrites the first write.
+update_constants :: proc(handle: Resource_Handle, data: []byte, offset := 0, loc := #caller_location) {
     assert(_state != nil)
     assert(_state.encoder.mode == .None, "You must do all constant updates before rendering", loc = loc)
 
@@ -1514,10 +1519,12 @@ update_constants :: proc(handle: Resource_Handle, data: []byte, loc := #caller_l
         return
     }
 
+    total_size := int(res.consts_desc.size) * int(res.consts_desc.num)
     base.assert_id(res.id, res.kind == .Constants, loc = loc)
-    base.assert_id(res.id, len(data) == int(res.consts_desc.size) * int(res.consts_desc.num), loc = loc)
+    base.assert_id(res.id, offset >= 0, loc = loc)
+    base.assert_id(res.id, len(data) + offset <= total_size, "Constant writes must not go past the buffer end", loc = loc)
 
-    _update_constants(res, data)
+    _update_constants(res, data, offset)
 }
 
 // "buffers" can be multiple separate slices of CPU memory, written consecutively to the GPU memory.

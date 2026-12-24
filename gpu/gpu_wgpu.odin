@@ -1205,10 +1205,10 @@ when BACKEND == .WGPU {
         )
     }
 
-    _update_constants :: proc(res: ^Resource_State, data: []u8) {
+    _update_constants :: proc(res: ^Resource_State, data: []u8, offset: int) {
         wgpu.QueueWriteBuffer(_state.queue,
             res.buf,
-            bufferOffset = 0,
+            bufferOffset = u64(offset),
             data = raw_data(data),
             size = uint(len(data)),
         )
